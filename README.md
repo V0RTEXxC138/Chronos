@@ -39,6 +39,8 @@ Más en [`screenshots/`](screenshots). *(Las capturas son de Veil, en inglés.)*
   que distingue el bombo, la caja, los platillos y las voces, se engancha al tempo y pulsa con el ritmo.
 - **Temas**, colores tomados de la ilustración, tarjetas de cristal que atrapan la luz, sonidos suaves de interfaz, detalles de
   temporada (nieve en diciembre) y una intro de bienvenida cuando la TV se enciende.
+- **Se adapta a cualquier pantalla**: 16:9, 4:3, 16:10, ultra ancha, o TVs que muestran la interfaz a 720p, 1080p o 4K. Todo se
+  escala para que nada quede cortado ni diminuto, y el visualizador se dibuja con la proporción real de la pantalla.
 - **Pensado para TVs con poco hardware**: todo lo pesado está pre-renderizado y se midió en un dispositivo real.
 
 ## Requisitos
@@ -66,29 +68,34 @@ ingresa su ID de cliente con el control remoto, o define `TRAKT_CLIENT_ID` en `k
 La app que abre tus series se elige una sola vez en el menú de Chronos (**Reproducir series con**: Nuvio, Stremio o Netflix). Nuvio y Stremio
 abren el episodio exacto, listo para elegir una fuente.
 
-## Obtener el APK sin instalar nada (GitHub Actions)
+## Descargar el APK (Releases)
 
-Si no quieres instalar JDK ni el SDK de Android, el repositorio incluye un flujo que compila el APK en GitHub:
+Cada vez que se sube código de la app a `main`, GitHub compila Chronos y publica el APK en
+**[Releases](../../releases/latest)** (`Chronos.apk`). No necesitas JDK ni el SDK de Android.
 
-1. En tu repositorio, ve a **Settings → Secrets and variables → Actions** y crea el secreto `TMDB_KEY` (obligatorio).
+**Primera vez:** descarga `Chronos.apk` e instálalo siguiendo [`AGENT_INSTALL.md`](AGENT_INSTALL.md) (permisos, pantalla de inicio...).
+
+**Actualizar:** descarga el `Chronos.apk` nuevo e instálalo **encima** de la versión anterior, sin desinstalar:
+
+```sh
+adb install -r Chronos.apk
+```
+
+Se conservan tus ajustes, permisos, pantalla de inicio y la sesión de tu rastreador. Esto funciona porque todos los APK
+llevan la misma firma ([`source/signing/`](source/signing)) y un número de versión que sube en cada publicación.
+
+### Para quien mantiene el repositorio
+
+1. En **Settings → Secrets and variables → Actions** crea el secreto `TMDB_KEY` (obligatorio).
    Opcionales: `NEXTDNS_PROFILE`, `NEXTDNS_API_KEY` y `WEATHER_CITY`.
-2. Abre la pestaña **Actions**, elige **Build Chronos APK** y pulsa **Run workflow**.
-3. Al terminar, descarga `Chronos.apk` desde los *Artifacts* de la ejecución. (Si publicas una etiqueta `v*`, el APK
-   también se adjunta a la *Release*.)
+2. Sube un cambio en `source/` a `main`, o ve a **Actions → Build Chronos APK → Run workflow**.
+3. Aparece una nueva Release (`v1.0.N`) con `Chronos.apk`.
 
-4. **Firma estable (recomendado):** sin esto, cada APK sale con una firma distinta y no se puede instalar encima del anterior
-   (habría que desinstalar y repetir los permisos). Créala una sola vez en tu computadora y guárdala como secreto:
-   ```sh
-   keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey \
-     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-   base64 -w0 debug.keystore      # macOS: base64 -i debug.keystore
-   ```
-   Pega el resultado en un secreto llamado `DEBUG_KEYSTORE_BASE64` y guarda `debug.keystore` en un lugar seguro (no lo subas a git).
-
-> Las claves van **solo** como secretos. Si el repositorio es público, cualquiera puede ver el código, pero no tus secretos.
-> Ojo: el APK compilado lleva dentro tu clave de TMDB, así que no lo publiques como descarga abierta si no quieres compartirla.
-
-Después se instala por ADB (ver [`AGENT_INSTALL.md`](AGENT_INSTALL.md)).
+> Las claves van **solo** como secretos. Ojo: el APK compilado lleva dentro tu clave de TMDB, y las Releases de un
+> repositorio público las puede descargar cualquiera. Usa una clave de TMDB gratuita solo para esto.
+>
+> La clave de firma es pública a propósito (sirve para que las actualizaciones se instalen encima, no para acreditar
+> quién publicó el APK). Descarga Chronos solo de las Releases de este repositorio.
 
 ## Permisos y para qué sirven
 

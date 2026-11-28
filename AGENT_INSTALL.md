@@ -61,8 +61,8 @@ funcionando; solo que el visualizador no está disponible y el modo música usa 
   `sdk.dir=/ruta/al/sdk`; en Windows, escápala así: `sdk.dir=C\:\\ruta\\al\\sdk`.
 - **Gradle** ya viene incluido: usa `source/gradlew` (o `gradlew.bat` en Windows). Descarga Gradle 8.7 por sí mismo.
 
-> **Alternativa sin JDK ni SDK:** el repositorio compila el APK en GitHub Actions (ver "Obtener el APK sin instalar nada" en
-> `README.md`). Si la persona ya tiene `Chronos.apk`, salta la fase 4 de compilación y ve directo a la instalación.
+> **Alternativa sin JDK ni SDK:** cada versión se publica como `Chronos.apk` en **Releases** del repositorio (ver "Descargar el APK" en
+> `README.md`). Si la persona lo descarga de ahí, salta la compilación de la fase 4 y ve directo a `adb install`.
 > Necesitarás solo `adb` en la computadora.
 
 ---
@@ -153,13 +153,10 @@ cd source
 ./gradlew assembleRelease          # Windows: gradlew.bat assembleRelease
 ```
 Instala solo después de `BUILD SUCCESSFUL`. En Windows, R8 a veces bloquea `classes.dex`; basta con volver a ejecutar
-la compilación. La app queda en `source/app/build/outputs/apk/release/app-release.apk`. Está firmada con la clave de depuración
-de esta computadora, así que las actualizaciones posteriores deben compilarse en la misma computadora. Una compilación hecha en otra
-computadora requiere desinstalar primero, lo que también cierra su sesión del rastreador.
-
-> **Si el APK viene de GitHub Actions:** para que las versiones nuevas se instalen encima de las anteriores, el repositorio
-> debe tener el secreto `DEBUG_KEYSTORE_BASE64` (ver `README.md`). Sin él, cada build tiene una firma distinta y
-> `adb install -r` falla con `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
+la compilación. La app queda en `source/app/build/outputs/apk/release/app-release.apk`. Está firmada con la clave del proyecto
+(`source/signing/chronos.keystore`), la misma que usan las Releases de GitHub. Por eso un APK compilado en cualquier computadora, o
+descargado de Releases, se instala **encima** de cualquier otro de Chronos sin desinstalar. Nunca cambies ni borres esa clave.
+Para que un APK nuevo reemplace a uno ya instalado, su `versionCode` debe ser igual o mayor; las Releases suben el número solas.
 
 Pregunta y luego ejecuta:
 ```sh
@@ -255,8 +252,8 @@ Antes del modo ligero, o en lugar de él, la persona puede bajar **Estelas** y *
 
 ## 7. Actualizar Chronos
 
-Cuando la persona pida actualizar Chronos, en **la misma computadora** que lo
-compiló (ahí vive la clave de firma):
+Cuando la persona pida actualizar Chronos (sirve cualquier computadora: la clave de firma va incluida en el
+repositorio, y también puedes instalar directamente el `Chronos.apk` de la última Release):
 
 1. **Obtén el código nuevo:** `git pull` en este repositorio. Si cambiaron archivos por su cuenta, muéstrales lo que
    `git pull` sobrescribiría y pregunta primero. Si descargaron un ZIP en vez de clonar, descarga el nuevo
@@ -300,8 +297,9 @@ Reglas que mantienen Chronos fluido en GPUs de TV débiles:
 
 ## Solución de problemas
 
-- **`INSTALL_FAILED_UPDATE_INCOMPATIBLE`**: se compiló en otra computadora (firma distinta). Pregunta,
-  luego `adb uninstall dev.chronos.launcher` e instala de nuevo. Habrá que repetir todos los permisos.
+- **`INSTALL_FAILED_UPDATE_INCOMPATIBLE`**: el APK instalado tiene otra firma (por ejemplo, uno compilado antes de que existiera
+  `source/signing/`). Pregunta, luego `adb uninstall dev.chronos.launcher` e instala de nuevo. Habrá que repetir todos los permisos. Solo ocurre una vez.
+- **`INSTALL_FAILED_VERSION_DOWNGRADE`**: el APK es más viejo que el instalado. Instala el de la Release más reciente.
 - **El botón Inicio deja de abrir Chronos**: comprueba que `enabled_accessibility_services` siga conteniendo la entrada de Chronos y que
   `accessibility_enabled` sea 1 (regla 5: no force-stop).
 - **No aparece "reproduciendo ahora"**: repite `cmd notification allow_listener ...`.

@@ -36,6 +36,8 @@ More in [`screenshots/`](screenshots).
   that picks out the kick, snare, hi-hats and vocals, locks onto the tempo and pulses on the beat.
 - **Themes**, colours taken from the artwork, glassy cards that catch the light, soft UI sounds, seasonal
   touches (snow in December) and a wake-up intro when the TV turns on.
+- **Adapts to any screen**: 16:9, 4:3, 16:10, ultrawide, or TVs that run the UI at 720p, 1080p or 4K. Everything is
+  scaled so nothing is cut off or tiny, and the visualizer is drawn in the screen's real shape.
 - **Made for weak TV hardware**: everything heavy is pre-rendered, and it was profiled on a real device.
 
 ## Requirements
@@ -62,6 +64,19 @@ enter its Client ID with the remote, or set `TRAKT_CLIENT_ID` in `keys.propertie
 
 Which app opens your shows is chosen once in the Chronos menu (**Play shows with**: Nuvio, Stremio or Netflix). Nuvio and Stremio
 open the exact episode, ready to pick a stream.
+
+## Download the APK (Releases)
+
+Every time app code is pushed to `main`, GitHub builds Chronos and publishes the APK in
+**[Releases](../../releases/latest)** (`Chronos.apk`). No JDK or Android SDK needed.
+
+First install: follow [`AGENT_INSTALL.en.md`](AGENT_INSTALL.en.md). **To update**, install the new `Chronos.apk` over the old one,
+without uninstalling: `adb install -r Chronos.apk`. Settings, permissions, home-screen role and tracker sign-in are kept,
+because every APK has the same signature ([`source/signing/`](source/signing)) and a version number that goes up each time.
+
+Maintainers: create the `TMDB_KEY` secret (and optionally `NEXTDNS_PROFILE`, `NEXTDNS_API_KEY`, `WEATHER_CITY`) under
+Settings → Secrets and variables → Actions. The APK contains your TMDB key, so use a free key only for this.
+The signing key is public on purpose (it keeps updates installable; it does not prove who published the APK).
 
 ## Permissions, and why
 

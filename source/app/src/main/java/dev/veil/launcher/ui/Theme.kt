@@ -101,7 +101,10 @@ fun VeilTheme(content: @Composable () -> Unit) {
     ) {
         // Colour comes from LocalContentColor (not the text style), so text inside a focused pill can turn dark.
         CompositionLocalProvider(LocalContentColor provides Veil.Text) {
-            ProvideTextStyle(TextStyle(fontFamily = Manrope), content)
+            ProvideTextStyle(TextStyle(fontFamily = Manrope)) {
+                // Fit any screen size and shape (see Adaptive.kt).
+                AdaptiveUi(content)
+            }
         }
     }
 }

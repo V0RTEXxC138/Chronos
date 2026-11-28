@@ -146,9 +146,11 @@ cd source
 ./gradlew assembleRelease          # Windows: gradlew.bat assembleRelease
 ```
 Install only after `BUILD SUCCESSFUL`. On Windows, R8 sometimes locks `classes.dex`; just run the build
-again. The app is at `source/app/build/outputs/apk/release/app-release.apk`. It's signed with this
-computer's debug key, so later updates must be built on the same computer. A build from a different
-computer needs an uninstall first, which also signs them out of their tracker.
+again. The app is at `source/app/build/outputs/apk/release/app-release.apk`. It's signed with the project key (`source/signing/chronos.keystore`), the same one the GitHub Releases use, so an APK built
+on any computer, or downloaded from Releases, installs **over** any other Chronos without uninstalling. Never change or delete that key.
+A new APK replaces an installed one only if its `versionCode` is equal or higher; Releases raise it automatically.
+
+(Instead of building, the person can download `Chronos.apk` from the repo's **Releases** and go straight to `adb install -r`.)
 
 Ask, then run:
 ```sh
@@ -241,8 +243,8 @@ Before lite mode, or instead of it, the person can lower **Trails** and **Glow**
 
 ## 7. Updating Chronos
 
-When the person asks to update Chronos (the Chronos menu says "Update available"), on **the same computer** that
-built it (the signing key lives there):
+When the person asks to update Chronos (the Chronos menu says "Update available"), (any computer works: the signing key
+is in the repo, and the latest Release's `Chronos.apk` can be installed directly):
 
 1. **Get the new code:** `git pull` in this repo. If they changed files themselves, show them what
    `git pull` would overwrite and ask first. If they downloaded a ZIP instead of cloning, download the new
@@ -283,7 +285,7 @@ Rules that keep Chronos smooth on weak TV GPUs:
 
 ## Troubleshooting
 
-- **`INSTALL_FAILED_UPDATE_INCOMPATIBLE`**: it was built on another computer (different signature). Ask,
+- **`INSTALL_FAILED_UPDATE_INCOMPATIBLE`**: the installed APK has a different signature (e.g. built before `source/signing/` existed). Happens once. Ask,
   then `adb uninstall dev.chronos.launcher` and install again. All grants must then be redone.
 - **Home button stops opening Chronos**: check `enabled_accessibility_services` still contains Chronos's entry and
   `accessibility_enabled` is 1 (rule 5: no force-stop).

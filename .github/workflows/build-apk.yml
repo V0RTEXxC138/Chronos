@@ -1,9 +1,22 @@
 name: Build Chronos APK
 
+# Cada vez que se sube código de la app a main (o se ejecuta a mano) se compila el APK y se publica en Releases.
+# Todos los APK usan la misma firma (source/signing/chronos.keystore) y un versionCode que sube en cada ejecución,
+# así que cada uno se instala encima del anterior sin borrar nada.
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths:
+      - "source/**"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -28,7 +41,7 @@ jobs:
           NEXTDNS_API_KEY: ${{ secrets.NEXTDNS_API_KEY }}
           WEATHER_CITY: ${{ secrets.WEATHER_CITY }}
         run: |
-          test -n "$TMDB_KEY" || { echo "Missing TMDB_KEY secret (Settings > Secrets and variables > Actions)"; exit 1; }
+          test -n "$TMDB_KEY" || { echo "::error::Falta el secreto TMDB_KEY (Settings > Secrets and variables > Actions)"; exit 1; }
           {
             echo "TMDB_KEY=$TMDB_KEY"
             echo "NEXTDNS_PROFILE=$NEXTDNS_PROFILE"
@@ -37,27 +50,34 @@ jobs:
             echo "UPDATE_CHECK=false"
           } > keys.properties
 
-      - name: Use a stable signing key (so new builds install over old ones)
-        env:
-          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+      - name: Version numbers
+        id: ver
         run: |
-          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
-            mkdir -p ~/.android
-            echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
-          else
-            echo "::warning::No DEBUG_KEYSTORE_BASE64 secret. This APK gets a random signature, so it can only be installed after uninstalling the previous one."
-          fi
+          echo "code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+          echo "name=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
       - name: Unit tests (do not block the APK)
         continue-on-error: true
         working-directory: source
-        run: ./gradlew --no-daemon testDebugUnitTest
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testReleaseUnitTest
 
       - name: Build release APK
         working-directory: source
-        run: ./gradlew --no-daemon assembleRelease
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease \
+            -PchronosVersionCode=${{ steps.ver.outputs.code }} \
+            -PchronosVersionName=${{ steps.ver.outputs.name }}
 
-      - name: Rename APK
+      - name: Check the signature (informational)
+        continue-on-error: true
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs source/app/build/outputs/apk/release/app-release.apk | head -3
+
+      - name: Name the APK
         run: cp source/app/build/outputs/apk/release/app-release.apk Chronos.apk
 
       - uses: actions/upload-artifact@v4
@@ -65,8 +85,18 @@ jobs:
           name: Chronos-apk
           path: Chronos.apk
 
-      - name: Attach to release (tags only)
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.ver.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          name: Chronos ${{ steps.ver.outputs.name }}
+          body: |
+            APK de Chronos **${{ steps.ver.outputs.name }}**.
+
+            **Instalar encima de una versión anterior** (conserva ajustes, permisos y sesión):
+            `adb install -r Chronos.apk`
+
+            Primera instalación: sigue [`AGENT_INSTALL.md`](https://github.com/${{ github.repository }}/blob/main/AGENT_INSTALL.md).
           files: Chronos.apk
+          make_latest: true

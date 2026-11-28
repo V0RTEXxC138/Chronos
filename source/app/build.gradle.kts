@@ -53,8 +53,10 @@ android {
         applicationId = "dev.chronos.launcher"
         minSdk = 28 // Android 9+. Newer-only features are guarded with version checks.
         targetSdk = 34
-        versionCode = 3
-        versionName = "2.1"
+        // GitHub Actions passes the run number, so every release has a higher versionCode than the last and
+        // installs over it. Local builds keep the defaults.
+        versionCode = (findProperty("chronosVersionCode") as String?)?.toIntOrNull() ?: 3
+        versionName = (findProperty("chronosVersionName") as String?) ?: "2.1"
         buildConfigField("String", "TRAKT_CLIENT_ID", key("TRAKT_CLIENT_ID"))
         buildConfigField("String", "TRAKT_CLIENT_SECRET", key("TRAKT_CLIENT_SECRET"))
         buildConfigField("String", "TRAKT_REDIRECT_URI", key("TRAKT_REDIRECT_URI"))
@@ -71,6 +73,19 @@ android {
         buildConfigField("long", "SOURCE_TIME", "${sourceTime}L")
         // Lighter graphics for slow TVs (see AGENT_INSTALL.md). Off unless keys.properties has LITE_MODE=true.
         buildConfigField("boolean", "LITE_MODE", (keys.getProperty("LITE_MODE", "false").trim() == "true").toString())
+    }
+
+    // One fixed signing key for every build (see ../signing/README.md), so a new APK always installs over the old one.
+    signingConfigs {
+        getByName("debug") {
+            val ks = rootProject.file("signing/chronos.keystore")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = "chronos-launcher"
+                keyAlias = "chronos"
+                keyPassword = "chronos-launcher"
+            }
+        }
     }
 
     buildTypes {
