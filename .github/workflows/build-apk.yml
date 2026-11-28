@@ -1,0 +1,61 @@
+name: Build Chronos APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Write keys.properties from secrets
+        working-directory: source
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          NEXTDNS_PROFILE: ${{ secrets.NEXTDNS_PROFILE }}
+          NEXTDNS_API_KEY: ${{ secrets.NEXTDNS_API_KEY }}
+          WEATHER_CITY: ${{ secrets.WEATHER_CITY }}
+        run: |
+          test -n "$TMDB_KEY" || { echo "Missing TMDB_KEY secret (Settings > Secrets and variables > Actions)"; exit 1; }
+          {
+            echo "TMDB_KEY=$TMDB_KEY"
+            echo "NEXTDNS_PROFILE=$NEXTDNS_PROFILE"
+            echo "NEXTDNS_API_KEY=$NEXTDNS_API_KEY"
+            echo "WEATHER_CITY=$WEATHER_CITY"
+            echo "UPDATE_CHECK=false"
+          } > keys.properties
+
+      - name: Unit tests (do not block the APK)
+        continue-on-error: true
+        working-directory: source
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Build release APK
+        working-directory: source
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Rename APK
+        run: cp source/app/build/outputs/apk/release/app-release.apk Chronos.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chronos-apk
+          path: Chronos.apk
+
+      - name: Attach to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Chronos.apk
