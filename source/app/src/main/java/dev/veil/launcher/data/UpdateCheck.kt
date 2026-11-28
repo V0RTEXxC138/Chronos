@@ -8,7 +8,7 @@ import java.time.Instant
  * commit that changed source/ (README or website edits don't count). No account, ID or device info is sent.
  */
 object UpdateCheck {
-    const val REPO = "trbrnt/Veil"
+    const val REPO = "V0RTEXxC138/Chronos"
 
     data class Update(val sha: String, val time: Long, val title: String)
 

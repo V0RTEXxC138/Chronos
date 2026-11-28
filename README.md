@@ -1,137 +1,165 @@
 # Chronos
 
-> Chronos is a fork of [Veil](https://github.com/trbrnt/Veil) by trbrnt, under the same GPL-3.0 license. Changes: renamed; more lyrics sources (NetEase, lyrics.ovh) as backups to LRCLIB; Netflix as a Continue Watching source and player; update check off by default; APK built by GitHub Actions.
+[English](README.en.md)
 
-**A calm, private home screen for Android TV.** Chronos replaces your TV's home screen with a clean, cinematic
-one: big artwork, what you're watching, your apps, and nothing else. No ads, no "recommended for you",
-no tracking.
+> Chronos es un fork de [Veil](https://github.com/trbrnt/Veil) de trbrnt, con la misma licencia GPL-3.0. Cambios: renombrado; más fuentes de letras (NetEase, lyrics.ovh) como respaldo de LRCLIB; Netflix como fuente y reproductor de Continuar viendo; interfaz en español; chequeo de actualizaciones apagado por defecto; APK compilado con GitHub Actions.
 
-![Home](screenshots/01-home.png)
+**Una pantalla de inicio tranquila y privada para Android TV.** Chronos reemplaza la pantalla de inicio de tu TV por una
+limpia y cinematográfica: ilustraciones grandes, lo que estás viendo, tus apps y nada más. Sin anuncios, sin
+"recomendado para ti", sin rastreo.
+
+![Inicio](screenshots/01-home.png)
 
 | | |
 |---|---|
-| ![Colours from the artwork](screenshots/02-home-colours-from-artwork.png) | ![Title logos](screenshots/03-home-title-logo.png) |
-| ![Privacy panel](screenshots/04-privacy-panel-nextdns.png) | ![Chronos menu](screenshots/05-veil-menu.png) |
-| ![Synced lyrics](screenshots/07-music-synced-lyrics.png) | ![Word-by-word lyrics](screenshots/08-music-word-by-word-lyrics.png) |
-| ![Visualizer](screenshots/10-visualizer-1.png) | ![Visualizer settings](screenshots/09-visualizer-settings.png) |
+| ![Colores de la ilustración](screenshots/02-home-colours-from-artwork.png) | ![Logos de los títulos](screenshots/03-home-title-logo.png) |
+| ![Panel de privacidad](screenshots/04-privacy-panel-nextdns.png) | ![Menú de Chronos](screenshots/05-veil-menu.png) |
+| ![Letras sincronizadas](screenshots/07-music-synced-lyrics.png) | ![Letras palabra por palabra](screenshots/08-music-word-by-word-lyrics.png) |
+| ![Visualizador](screenshots/10-visualizer-1.png) | ![Ajustes del visualizador](screenshots/09-visualizer-settings.png) |
 
-More in [`screenshots/`](screenshots).
+Más en [`screenshots/`](screenshots). *(Las capturas son de Veil, en inglés.)*
 
-> **Installing:** Chronos is built from source with *your own* API keys. The easiest way is to give this repo
-> to an AI coding agent (for example Claude Code) and ask it to follow
-> **[`AGENT_INSTALL.md`](AGENT_INSTALL.md)**. It checks your TV, asks for your keys, backs up your settings,
-> and confirms before it changes anything.
+> **Instalación:** Chronos se compila desde el código con *tus propias* claves de API. La forma más fácil es darle este
+> repositorio a un agente de programación con IA (por ejemplo Claude Code) y pedirle que siga
+> **[`AGENT_INSTALL.md`](AGENT_INSTALL.md)**. Revisa tu TV, te pide tus claves, respalda tus ajustes
+> y te pide confirmación antes de cambiar nada.
 
-## What you get
+## Qué incluye
 
-- **Home**: full-screen artwork of the show or film you're on, with its title logo and a slow pan and zoom.
-  The accent colour follows the artwork. Rows for **Continue watching** (from your **Trakt**, **Simkl**,
-  **MDBList** or **WeTrakr** account, your pick; opens the episode in **Nuvio** or **Stremio**, ready to stream, or **Netflix**, which opens on the title's search page) and your
-  **apps** (pin and reorder them). Clock and weather at the top.
-- **Privacy pill**: one switch for system-wide ad and tracker blocking via encrypted DNS (NextDNS if you
-  have it, otherwise AdGuard DNS), with "pause for 15 minutes / 1 hour" for sites that break. With NextDNS
-  it also shows how many trackers it blocked.
-- **Chronos Ambient** (screensaver): a slow slideshow of artwork. While music plays (Spotify etc.) it shows
-  the album art with **synced lyrics** (LRCLIB, then NetEase and lyrics.ovh as backups), or a full-screen **music visualizer**
-  that picks out the kick, snare, hi-hats and vocals, locks onto the tempo and pulses on the beat.
-- **Themes**, colours taken from the artwork, glassy cards that catch the light, soft UI sounds, seasonal
-  touches (snow in December) and a wake-up intro when the TV turns on.
-- **Made for weak TV hardware**: everything heavy is pre-rendered, and it was profiled on a real device.
+- **Inicio**: ilustración a pantalla completa de la serie o película en la que estás, con el logo de su título y un
+  paneo y zoom lentos. El color de acento sigue a la ilustración. Filas de **Continuar viendo** (desde tu cuenta de **Trakt**,
+  **Simkl**, **MDBList** o **WeTrakr**, a tu elección; abre el episodio en **Nuvio** o **Stremio**, listo para reproducir, o en **Netflix**, que se abre en la búsqueda del título) y de tus
+  **apps** (fíjalas y reordénalas). Reloj y clima arriba.
+  Si la TV lo permite, los títulos que ya empezaste en Netflix también aparecen en la fila, con su propio progreso.
+- **Botón de privacidad**: un interruptor para bloquear anuncios y rastreadores en todo el sistema con DNS cifrado (NextDNS si
+  lo tienes, si no AdGuard DNS), con "pausar 15 minutos / 1 hora" para los sitios que fallen. Con NextDNS
+  además muestra cuántos rastreadores bloqueó.
+- **Chronos Ambient** (protector de pantalla): una presentación lenta de ilustraciones. Mientras suena música (Spotify, etc.) muestra
+  la portada del álbum con **letras sincronizadas** (LRCLIB y, si no las tiene, NetEase y lyrics.ovh), o un **visualizador de música** a pantalla completa
+  que distingue el bombo, la caja, los platillos y las voces, se engancha al tempo y pulsa con el ritmo.
+- **Temas**, colores tomados de la ilustración, tarjetas de cristal que atrapan la luz, sonidos suaves de interfaz, detalles de
+  temporada (nieve en diciembre) y una intro de bienvenida cuando la TV se enciende.
+- **Pensado para TVs con poco hardware**: todo lo pesado está pre-renderizado y se midió en un dispositivo real.
 
-## Requirements
+## Requisitos
 
-- An Android TV or Google TV, **Android 9 or newer**, controllable over ADB (developer options).
-- A computer (Windows, macOS or Linux) with JDK 17 and the Android SDK command-line tools. Gradle comes
-  with the repo (`source/gradlew`).
-- **Your own free API keys** (the repo contains none, apart from Chronos's shared tracker apps):
+- Una Android TV o Google TV con **Android 9 o superior**, controlable por ADB (opciones de desarrollador).
+- Una computadora (Windows, macOS o Linux) con JDK 17 y las herramientas de línea de comandos del SDK de Android. Gradle
+  viene con el repositorio (`source/gradlew`).
+- **Tus propias claves de API gratuitas** (el repositorio no trae ninguna, salvo las apps de rastreo compartidas de Chronos):
 
-| Key | Needed for | Where |
+| Clave | Para qué | Dónde |
 |---|---|---|
-| TMDB API key | Artwork and title logos (**required**) | themoviedb.org → Settings → API |
-| Trakt / Simkl / MDBList / WeTrakr client ID | Not needed: Chronos's shared apps are built in. Optional, to use your own | trakt.tv/oauth/applications, simkl.com/settings/developer, mdblist.com/developer, wetrakr.com/profile/settings/api |
-| NextDNS profile + API key | NextDNS blocking and the blocked counter (optional) | my.nextdns.io |
+| Clave de API de TMDB | Ilustraciones y logos de títulos (**obligatoria**) | themoviedb.org → Settings → API |
+| ID de cliente de Trakt / Simkl / MDBList / WeTrakr | No hace falta: las apps compartidas de Chronos ya vienen integradas. Opcional, para usar las tuyas | trakt.tv/oauth/applications, simkl.com/settings/developer, mdblist.com/developer, wetrakr.com/profile/settings/api |
+| Perfil y clave de API de NextDNS | Bloqueo con NextDNS y contador de bloqueados (opcional) | my.nextdns.io |
 
-Keys go in `source/keys.properties` (copy `keys.properties.example`), which git ignores. Continue
-Watching works out of the box through Chronos's shared tracker apps (`source/trakt.properties`,
-`simkl.properties`, `mdblist.properties` and `wetrakr.properties`, public on purpose: TV sign-in apps have no secret). Your
-*account* is never put into the app: on the **Connect** screen you pick Trakt, Simkl, MDBList or WeTrakr and sign in
-on your phone by scanning a QR code (or typing a short code), like any TV app. One tracker is connected at a
-time. To use your own Trakt app instead, pick **Use your own Trakt app** on the Connect Trakt screen and
-enter its Client ID with the remote, or set `TRAKT_CLIENT_ID` in `keys.properties` (likewise
+Las claves van en `source/keys.properties` (copia `keys.properties.example`), que git ignora. Continuar
+viendo funciona sin configurar nada gracias a las apps de rastreo compartidas de Chronos (`source/trakt.properties`,
+`simkl.properties`, `mdblist.properties` y `wetrakr.properties`, públicas a propósito: las apps de inicio de sesión en TV no tienen secreto). Tu
+*cuenta* nunca se guarda en la app: en la pantalla **Conectar** eliges Trakt, Simkl, MDBList o WeTrakr e inicias sesión
+desde tu teléfono escaneando un código QR (o escribiendo un código corto), como en cualquier app de TV. Solo hay un rastreador conectado a la
+vez. Para usar tu propia app de Trakt, elige **Usar tu propia app de Trakt** en la pantalla de conexión de Trakt e
+ingresa su ID de cliente con el control remoto, o define `TRAKT_CLIENT_ID` en `keys.properties` (igual con
 `SIMKL_CLIENT_ID` / `MDBLIST_CLIENT_ID` / `WETRAKR_CLIENT_ID`).
 
-Which app opens your shows is chosen once in the Chronos menu (**Play shows with**: Nuvio, Stremio or Netflix). Nuvio and Stremio
-open the exact episode, ready to pick a stream.
+La app que abre tus series se elige una sola vez en el menú de Chronos (**Reproducir series con**: Nuvio, Stremio o Netflix). Nuvio y Stremio
+abren el episodio exacto, listo para elegir una fuente.
 
-## Permissions, and why
+## Obtener el APK sin instalar nada (GitHub Actions)
 
-A TV can't ask for these with a pop-up, so they're granted over ADB (the install guide explains each one first).
+Si no quieres instalar JDK ni el SDK de Android, el repositorio incluye un flujo que compila el APK en GitHub:
 
-| Permission | What it's used for | What it does **not** do |
+1. En tu repositorio, ve a **Settings → Secrets and variables → Actions** y crea el secreto `TMDB_KEY` (obligatorio).
+   Opcionales: `NEXTDNS_PROFILE`, `NEXTDNS_API_KEY` y `WEATHER_CITY`.
+2. Abre la pestaña **Actions**, elige **Build Chronos APK** y pulsa **Run workflow**.
+3. Al terminar, descarga `Chronos.apk` desde los *Artifacts* de la ejecución. (Si publicas una etiqueta `v*`, el APK
+   también se adjunta a la *Release*.)
+
+4. **Firma estable (recomendado):** sin esto, cada APK sale con una firma distinta y no se puede instalar encima del anterior
+   (habría que desinstalar y repetir los permisos). Créala una sola vez en tu computadora y guárdala como secreto:
+   ```sh
+   keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey \
+     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+   base64 -w0 debug.keystore      # macOS: base64 -i debug.keystore
+   ```
+   Pega el resultado en un secreto llamado `DEBUG_KEYSTORE_BASE64` y guarda `debug.keystore` en un lugar seguro (no lo subas a git).
+
+> Las claves van **solo** como secretos. Si el repositorio es público, cualquiera puede ver el código, pero no tus secretos.
+> Ojo: el APK compilado lleva dentro tu clave de TMDB, así que no lo publiques como descarga abierta si no quieres compartirla.
+
+Después se instala por ADB (ver [`AGENT_INSTALL.md`](AGENT_INSTALL.md)).
+
+## Permisos y para qué sirven
+
+Una TV no puede pedirlos con una ventana emergente, así que se conceden por ADB (la guía de instalación explica cada uno antes).
+
+| Permiso | Para qué se usa | Lo que **no** hace |
 |---|---|---|
-| Home screen + Home-button helper (accessibility service) | Makes the remote's Home button open Chronos | Sees only the Home key and which app is in front. It can't read the screen or other keys |
-| Notification access | Reads "now playing" (song, artist, cover) from media apps | Ignores the contents of your notifications |
-| Audio (RECORD_AUDIO) | The visualizer reads the TV's **output** loudness live | No microphone. Nothing is recorded, stored or sent |
-| Secure settings (WRITE_SECURE_SETTINGS) | Turns the Private DNS blocking on and off; keeps the Home helper enabled | Nothing else |
-| Internet | The services below | - |
+| Pantalla de inicio + ayudante del botón Inicio (servicio de accesibilidad) | Hace que el botón Inicio del control abra Chronos | Solo ve la tecla Inicio y qué app está al frente. No puede leer la pantalla ni otras teclas |
+| Acceso a notificaciones | Lee "reproduciendo ahora" (canción, artista, portada) de las apps de medios | Ignora el contenido de tus notificaciones |
+| Audio (RECORD_AUDIO) | El visualizador lee el volumen de **salida** de la TV en vivo | No es el micrófono. No se graba, guarda ni envía nada |
+| Ajustes seguros (WRITE_SECURE_SETTINGS) | Enciende y apaga el bloqueo por DNS privado; mantiene activo el ayudante de Inicio | Nada más |
+| Datos de TV (READ_EPG_DATA) | Opcional: lee "Continuar viendo" de Netflix (Watch Next) | Solo lee las entradas de Netflix. Si tu TV no lo concede, simplemente no aparece nada de Netflix |
+| Internet | Los servicios de abajo | - |
 
-## Privacy
+## Privacidad
 
-- **No accounts, analytics, ads or Chronos servers.** Chronos talks directly to these services over HTTPS:
-  - **TMDB**: titles of what you're watching, to get artwork.
-  - **Trakt, Simkl, MDBList or WeTrakr** (only the one you connect): reads your watch progress with your own login
-    and, only when you ask, marks items watched or removes them from Continue Watching (clears paused
-    progress; for shows, Trakt hides it from progress, Simkl moves it to "On hold", MDBList marks it
-    dropped, WeTrakr puts it on hold, all undoable on the service). Chronos checks the service's "last activity" at
-    most once a minute and only fetches the part that changed (plus a refresh every few hours for new
-    airings), as the services' sync guides ask.
-  - **LRCLIB**, then **NetEase Cloud Music** and **lyrics.ovh** only if LRCLIB has nothing: the song currently playing (title, artist, length), to get lyrics.
-  - **Open-Meteo**: your chosen city, for the weather.
-  - **NextDNS API**: your blocked-tracker stats, if set up.
-  - **GitHub**: once a day, asks for the date of Chronos's latest code change, to show "update available"
-    in the Chronos menu. Nothing about you is sent. Switch it off in the Chronos menu, or with
-    `UPDATE_CHECK=false` in `keys.properties`.
-- **Your tracker login** stays on the TV, in Chronos's private storage (excluded from Android backups).
-  Switching to another tracker signs Chronos out of the old one.
-- **DNS blocking is off until you turn it on.** It uses Android's built-in Private DNS, so it covers every
-  app on the TV, and it can be paused or switched off at any time.
+- **Sin cuentas, analíticas, anuncios ni servidores de Chronos.** Chronos habla directamente con estos servicios por HTTPS:
+  - **TMDB**: los títulos de lo que ves, para obtener ilustraciones.
+  - **Trakt, Simkl, MDBList o WeTrakr** (solo el que conectes): lee tu progreso con tu propio inicio de sesión
+    y, solo cuando lo pides, marca elementos como vistos o los quita de Continuar viendo (borra el
+    progreso en pausa; en series, Trakt lo oculta del progreso, Simkl lo pasa a "En espera", MDBList lo marca
+    como abandonado y WeTrakr lo pone en espera; todo se puede deshacer en el servicio). Chronos consulta la "última actividad" del servicio
+    como máximo una vez por minuto y solo descarga la parte que cambió (más una actualización cada pocas horas para nuevas
+    emisiones), como piden las guías de sincronización de los servicios.
+  - **LRCLIB** y, solo si no tiene nada, **NetEase Cloud Music** y **lyrics.ovh**: la canción que suena (título, artista, duración), para obtener la letra.
+  - **Open-Meteo**: tu ciudad elegida, para el clima.
+  - **API de NextDNS**: tus estadísticas de rastreadores bloqueados, si lo configuraste.
+  - **GitHub**: una vez al día, pide la fecha del último cambio de código de Chronos para mostrar "actualización disponible"
+    en el menú de Chronos. No se envía nada sobre ti. Está apagado por defecto; se enciende en el menú de Chronos, o con
+    `UPDATE_CHECK=true` en `keys.properties`.
+- **Tu inicio de sesión del rastreador** se queda en la TV, en el almacenamiento privado de Chronos (excluido de las copias de seguridad de Android).
+  Cambiar a otro rastreador cierra la sesión del anterior.
+- **El bloqueo por DNS está apagado hasta que lo enciendas.** Usa el DNS privado integrado de Android, así que cubre todas las
+  apps de la TV, y se puede pausar o apagar en cualquier momento.
 
-## Updating
+## Actualizar
 
-When a newer Chronos is out, a small dot appears on the "veil" button and the Chronos menu says **Update
-available**. Ask your AI agent to update Chronos: it follows the *Updating Chronos* section of
-[`AGENT_INSTALL.md`](AGENT_INSTALL.md) (pull, rebuild on the same computer, install over the old one). Your
-permissions, sign-in and settings stay as they are.
+Cuando haya un Chronos más nuevo, aparece un puntito en el botón "chronos" y el menú de Chronos dice **Actualización
+disponible**. Pide a tu agente de IA que actualice Chronos: sigue la sección *Actualizar Chronos* de
+[`AGENT_INSTALL.md`](AGENT_INSTALL.md) (descargar, recompilar en la misma computadora e instalar encima de la anterior). Tus
+permisos, sesión y ajustes se conservan.
 
-## Undo
+## Deshacer
 
-The install guide has the agent save your TV's current settings and write an **undo script** for your TV
-first. Running it brings back your original home screen, screensaver, DNS and permissions. Chronos itself can
-then be removed with `adb uninstall dev.chronos.launcher`. Nothing on the TV's system is removed or modified.
+La guía de instalación hace que el agente guarde los ajustes actuales de tu TV y escriba primero un **script para deshacer**. Al ejecutarlo
+vuelven tu pantalla de inicio original, protector de pantalla, DNS y permisos. Después Chronos se puede
+quitar con `adb uninstall dev.chronos.launcher`. No se elimina ni modifica nada del sistema de la TV.
 
-## Building
+## Compilar
 
 ```sh
 cd source
-cp keys.properties.example keys.properties   # then fill in your keys
+cp keys.properties.example keys.properties   # luego completa tus claves
 ./gradlew assembleRelease                    # → app/build/outputs/apk/release/app-release.apk
 ```
-See [`AGENT_INSTALL.md`](AGENT_INSTALL.md) for installing, permissions and performance notes.
+Consulta [`AGENT_INSTALL.md`](AGENT_INSTALL.md) para instalar, permisos y notas de rendimiento.
 
-## Credits
+## Créditos
 
-- Built with [Claude Code](https://claude.com/claude-code). Kotlin + Jetpack Compose for TV.
-- Artwork and logos from [TMDB](https://www.themoviedb.org). *This product uses the TMDB API but is not
-  endorsed or certified by TMDB.*
-- Watch progress from [Trakt](https://trakt.tv), [Simkl](https://simkl.com), [MDBList](https://mdblist.com) or [WeTrakr](https://wetrakr.com).
-  *Chronos uses Trakt but is not endorsed or certified by Trakt.* The four services' app icons are shown on
-  the Connect screen only to identify them.
-- Lyrics from [LRCLIB](https://lrclib.net), with NetEase Cloud Music and lyrics.ovh as backups; weather from [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
-- [Manrope](https://github.com/sharanda/manrope) font, under the SIL Open Font License 1.1
+- Hecho con [Claude Code](https://claude.com/claude-code). Kotlin + Jetpack Compose para TV.
+- Ilustraciones y logos de [TMDB](https://www.themoviedb.org). *Este producto usa la API de TMDB pero no está
+  respaldado ni certificado por TMDB.*
+- Progreso de visionado de [Trakt](https://trakt.tv), [Simkl](https://simkl.com), [MDBList](https://mdblist.com) o [WeTrakr](https://wetrakr.com).
+  *Chronos usa Trakt pero no está respaldado ni certificado por Trakt.* Los íconos de las apps de los cuatro servicios se muestran en
+  la pantalla Conectar solo para identificarlos.
+- Letras de [LRCLIB](https://lrclib.net), con NetEase Cloud Music y lyrics.ovh como respaldo; clima de [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+- Tipografía [Manrope](https://github.com/sharanda/manrope), bajo la licencia SIL Open Font License 1.1
   ([`licenses/OFL-Manrope.txt`](licenses/OFL-Manrope.txt)).
-- NextDNS, Trakt, Simkl, MDBList, WeTrakr, TMDB, Spotify, Nuvio and Stremio are trademarks of their owners. Chronos isn't affiliated with any of them.
+- NextDNS, Trakt, Simkl, MDBList, WeTrakr, TMDB, Spotify, Nuvio, Stremio y Netflix son marcas de sus respectivos dueños. Chronos no está afiliado a ninguno de ellos.
 
-## License
+## Licencia
 
-[GPL-3.0](LICENSE). You're free to use, change and share Chronos. If you share a modified version, it has to
-be open source under the same license.
+[GPL-3.0](LICENSE). Eres libre de usar, cambiar y compartir Chronos. Si compartes una versión modificada, debe
+ser de código abierto bajo la misma licencia.

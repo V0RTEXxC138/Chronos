@@ -1,69 +1,75 @@
-# Installing Chronos: instructions for the AI agent
+# Instalar Chronos: instrucciones para el agente de IA
 
-You are helping a person install **Chronos**, a custom Android TV home screen, from the source in `source/`.
-Read this whole file before you start. `README.md` is the person's overview. Point them to it for what
-Chronos does and why it needs each permission.
+[English](AGENT_INSTALL.en.md)
 
-Work in **phases** and finish each one before starting the next. Explain what you're about to do in plain
-language. **Ask before every change on the TV.**
+Estás ayudando a una persona a instalar **Chronos**, una pantalla de inicio personalizada para Android TV, a partir del código en `source/`.
+Lee todo este archivo antes de empezar. `README.md` es el resumen para la persona: remítela ahí para saber qué hace
+Chronos y por qué necesita cada permiso.
 
----
-
-## 0. Rules (these came from real incidents; follow them strictly)
-
-1. **Never remove, disable or "debloat" system packages**, including the TV's own launcher. Removing Android
-   core/mainline modules (adservices, sdksandbox, ondevicepersonalization, healthconnect...) boot-looped a TV
-   during Chronos's development and forced a factory reset. Chronos sits *beside* the stock launcher. It never
-   replaces it.
-2. **Every change on the TV must be reversible.** Back up first (phase 2) and keep the undo script up to date.
-3. **Ask before every TV change** (installing, granting, settings). Say what it does and how it's undone.
-4. **Don't press buttons on the TV** (`adb shell input keyevent ...`) while the person is using it. Ask them to
-   use the remote, or ask permission to take control for a measured test.
-5. **Never `am force-stop dev.chronos.launcher`.** Android then switches off its Home-button accessibility
-   service. To restart Chronos, press Home on the remote, or reinstall.
-6. **The keys belong to the person.** Ask them for *their own* keys. Never invent, reuse or look up anyone
-   else's. Never print keys back in full, commit them, or put them anywhere except `source/keys.properties`.
-7. After writing settings or uninstalling anything, **wait ~30 s before any reboot** (Android saves
-   package/settings state with a delay), and check again after it boots.
-8. Edit source files with UTF-8-safe tools. On Windows, don't round-trip files through PowerShell 5.1
-   `Get-Content`/`Set-Content` (it garbles characters like · ° … —).
+Trabaja por **fases** y termina cada una antes de empezar la siguiente. Explica en lenguaje sencillo lo que vas a hacer.
+**Pregunta antes de cada cambio en la TV.**
 
 ---
 
-## 1. Check the TV and the computer
+## 0. Reglas (vienen de incidentes reales; síguelas al pie de la letra)
 
-**TV.** The person enables developer options (Settings → Device Preferences → About → click *Build* 7×),
-then **USB debugging** / **Network debugging** (the name varies by brand). Connect with
-`adb connect <TV-IP>[:5555]`. On newer TVs use *Wireless debugging* → `adb pair`, then `adb connect`.
-Accept the prompt on the TV.
+1. **Nunca elimines, deshabilites ni "limpies" paquetes del sistema**, incluido el launcher propio de la TV. Quitar módulos
+   centrales de Android (adservices, sdksandbox, ondevicepersonalization, healthconnect...) dejó una TV en bucle de arranque durante el
+   desarrollo de Chronos y obligó a restablecerla de fábrica. Chronos va *al lado* del launcher original. Nunca
+   lo reemplaza.
+2. **Todo cambio en la TV debe ser reversible.** Haz una copia de seguridad primero (fase 2) y mantén al día el script para deshacer.
+3. **Pregunta antes de cada cambio en la TV** (instalar, conceder permisos, ajustes). Di qué hace y cómo se deshace.
+4. **No pulses botones de la TV** (`adb shell input keyevent ...`) mientras la persona la usa. Pídele que
+   use el control remoto, o pide permiso para tomar el control en una prueba medida.
+5. **Nunca ejecutes `am force-stop dev.chronos.launcher`.** Android desactiva entonces su servicio de accesibilidad del botón
+   Inicio. Para reiniciar Chronos, pulsa Inicio en el control remoto o reinstala.
+6. **Las claves son de la persona.** Pídele *sus propias* claves. Nunca inventes, reutilices ni busques las de
+   otra persona. Nunca las muestres completas, no las subas a git ni las pongas en otro lugar que no sea `source/keys.properties`.
+7. Después de escribir ajustes o desinstalar algo, **espera ~30 s antes de reiniciar** (Android guarda el estado de
+   paquetes y ajustes con retraso), y vuelve a comprobar cuando arranque.
+8. Edita los archivos fuente con herramientas compatibles con UTF-8. En Windows, no pases los archivos por
+   `Get-Content`/`Set-Content` de PowerShell 5.1 (corrompe caracteres como · ° … —).
 
-Collect and show the person:
+---
+
+## 1. Revisar la TV y la computadora
+
+**TV.** La persona activa las opciones de desarrollador (Ajustes → Preferencias del dispositivo → Acerca de → pulsar *Compilación* 7 veces),
+y luego **Depuración USB** / **Depuración de red** (el nombre varía según la marca). Conecta con
+`adb connect <IP-de-la-TV>[:5555]`. En TVs más nuevas usa *Depuración inalámbrica* → `adb pair` y luego `adb connect`.
+Acepta el aviso en la TV.
+
+Recoge y muestra a la persona:
 ```sh
-adb shell getprop ro.build.version.release      # Android version: must be 9 or newer
-adb shell getprop ro.build.version.sdk          # API level: must be 28 or higher
+adb shell getprop ro.build.version.release      # versión de Android: debe ser 9 o superior
+adb shell getprop ro.build.version.sdk          # nivel de API: debe ser 28 o más
 adb shell getprop ro.product.model
 adb shell getprop ro.product.manufacturer
 adb shell cat /proc/meminfo | head -1           # RAM
-adb shell wm size                               # screen resolution (UI is designed for 1920x1080)
-adb shell dumpsys SurfaceFlinger | grep -i "GLES"   # GPU + OpenGL ES version (visualizer needs ES 3.0)
+adb shell wm size                               # resolución (la interfaz está pensada para 1920x1080)
+adb shell dumpsys SurfaceFlinger | grep -i "GLES"   # GPU + versión de OpenGL ES (el visualizador necesita ES 3.0)
 adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
 adb shell pm list packages | grep -i -E "nuvio|stremio|netflix|spotify"
 ```
-Stop and tell the person if the TV runs older than Android 9. If OpenGL ES is below 3.0, Chronos still
-works; the visualizer is simply unavailable, and music mode uses the album-art screen.
+Detente y avisa a la persona si la TV tiene una versión anterior a Android 9. Si OpenGL ES es menor que 3.0, Chronos sigue
+funcionando; solo que el visualizador no está disponible y el modo música usa la pantalla de portada del álbum.
 
-**Computer.** It needs:
-- **JDK 17** (e.g. Eclipse Temurin 17).
-- **Android SDK** command-line tools with `platforms;android-34`, `build-tools;34.0.0` and `platform-tools`
-  (adb). No Android Studio needed. Write the SDK location to `source/local.properties` as
-  `sdk.dir=/path/to/sdk`; on Windows escape it like `sdk.dir=C\:\\path\\to\\sdk`.
-- **Gradle** is included: use `source/gradlew` (or `gradlew.bat` on Windows). It downloads Gradle 8.7 by itself.
+**Computadora.** Necesita:
+- **JDK 17** (por ejemplo Eclipse Temurin 17).
+- Herramientas de línea de comandos del **SDK de Android** con `platforms;android-34`, `build-tools;34.0.0` y `platform-tools`
+  (adb). No hace falta Android Studio. Escribe la ubicación del SDK en `source/local.properties` como
+  `sdk.dir=/ruta/al/sdk`; en Windows, escápala así: `sdk.dir=C\:\\ruta\\al\\sdk`.
+- **Gradle** ya viene incluido: usa `source/gradlew` (o `gradlew.bat` en Windows). Descarga Gradle 8.7 por sí mismo.
+
+> **Alternativa sin JDK ni SDK:** el repositorio compila el APK en GitHub Actions (ver "Obtener el APK sin instalar nada" en
+> `README.md`). Si la persona ya tiene `Chronos.apk`, salta la fase 4 de compilación y ve directo a la instalación.
+> Necesitarás solo `adb` en la computadora.
 
 ---
 
-## 2. Back up the TV's current settings (before *any* change)
+## 2. Copia de seguridad de los ajustes actuales de la TV (antes de *cualquier* cambio)
 
-Save the output to `veil-backup.txt` next to this file:
+Guarda la salida en `veil-backup.txt` junto a este archivo:
 ```sh
 adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
 adb shell cmd role get-role-holders --user 0 android.app.role.HOME      # Android 10+
@@ -74,221 +80,234 @@ adb shell settings get secure accessibility_enabled
 adb shell settings get secure enabled_notification_listeners
 adb shell settings get global private_dns_mode
 adb shell settings get global private_dns_specifier
-adb shell pm list packages -s > veil-system-packages.txt                # reference only; never act on it
+adb shell pm list packages -s > veil-system-packages.txt                # solo referencia; nunca actúes sobre él
 ```
-Then **write an undo script** for this TV, for the person's OS (`undo-veil.sh` or `undo-veil.ps1`), from
-those values. It should:
-- **Home:** give the home role back to the original launcher. On Android 10+:
-  `cmd role add-role-holder --user 0 android.app.role.HOME <original package>`. On Android 9:
-  `cmd package set-home-activity --user 0 <original component>`.
-- **Screensaver:** restore `screensaver_components` to the saved value.
-- **Accessibility:** remove *only* `dev.chronos.launcher/dev.veil.launcher.HomeButtonService` from
-  `enabled_accessibility_services`, keeping any other services there. Set `accessibility_enabled` to 0 only if
-  nothing else is left.
-- **Notifications:** `cmd notification disallow_listener dev.chronos.launcher/dev.veil.launcher.MediaListener`
-- **DNS:** restore `private_dns_mode` and `private_dns_specifier` to the saved values. If a value was `null`,
-  use `settings delete global <name>`.
-- **Finish:** wait 30 s, then print the home role holder so the person can see it worked.
-- Mention at the end: `adb uninstall dev.chronos.launcher` removes Chronos completely.
+Luego **escribe un script para deshacer** los cambios en esta TV, para el sistema operativo de la persona (`undo-veil.sh` o `undo-veil.ps1`), a partir de
+esos valores. Debe:
+- **Inicio:** devolver el rol de inicio al launcher original. En Android 10+:
+  `cmd role add-role-holder --user 0 android.app.role.HOME <paquete original>`. En Android 9:
+  `cmd package set-home-activity --user 0 <componente original>`.
+- **Protector de pantalla:** restaurar `screensaver_components` al valor guardado.
+- **Accesibilidad:** quitar *solo* `dev.chronos.launcher/dev.veil.launcher.HomeButtonService` de
+  `enabled_accessibility_services`, conservando cualquier otro servicio. Poner `accessibility_enabled` en 0 solo si
+  no queda nada más.
+- **Notificaciones:** `cmd notification disallow_listener dev.chronos.launcher/dev.veil.launcher.MediaListener`
+- **DNS:** restaurar `private_dns_mode` y `private_dns_specifier` a los valores guardados. Si un valor era `null`,
+  usar `settings delete global <nombre>`.
+- **Final:** esperar 30 s y luego mostrar el titular del rol de inicio para que la persona vea que funcionó.
+- Mencionar al final: `adb uninstall dev.chronos.launcher` quita Chronos por completo.
 
-Show the person the script before you go on.
-
----
-
-## 3. The person's keys
-
-Copy `source/keys.properties.example` to `source/keys.properties` and fill it in **with the person**.
-Walk them through getting each key:
-
-- **TMDB_KEY** (required, for artwork): themoviedb.org account → Settings → API → request a key
-  (Developer, personal use). Use the **v3 "API Key"**, not the long read-access token.
-- **Trakt, Simkl, MDBList or WeTrakr** (for *Continue watching*): **nothing to set up.** Leave the `TRAKT_*`,
-  `SIMKL_CLIENT_ID`, `MDBLIST_CLIENT_ID` and `WETRAKR_CLIENT_ID` lines empty and the build uses Chronos's shared apps
-  (`source/trakt.properties`, `simkl.properties`, `mdblist.properties`, `wetrakr.properties`; public on purpose, TV sign-in apps
-  have no secret). Ask which tracker they use. They sign in later **on the TV**: "Connect a tracker" on Home
-  lets them pick Trakt, Simkl, MDBList or WeTrakr and shows a QR code and a short code for their phone. Their account
-  never goes into the source. One tracker is connected at a time.
-  Continue watching opens items in **Nuvio**, **Stremio** or **Netflix** (picked once in the Chronos menu, *Play shows
-  with*). The player must sync its progress to the same tracker account (Nuvio syncs to Trakt; check the
-  player's settings for Simkl, MDBList or WeTrakr).
-  - Only if they want **their own Trakt app**: trakt.tv → Settings → Your API Apps → New application, any
-    name, redirect URI `urn:ietf:wg:oauth:2.0:oob`. They can enter its Client ID on the TV (Connect Trakt →
-    *Use your own Trakt app*). Chronos saves it on the TV and also writes it to
-    `/sdcard/Android/data/dev.veil.launcher/files/trakt.properties`. When you rebuild, copy it into
-    `keys.properties` so it's built in too: `adb shell cat /sdcard/Android/data/dev.veil.launcher/files/trakt.properties`.
-    Leave `TRAKT_CLIENT_SECRET` empty: new Trakt apps are PKCE-only.
-- **NextDNS** (optional): **ask the person whether they want to use NextDNS** for the ad-blocking switch.
-  Explain the choice first: with NextDNS (free account at nextdns.io, their own block lists) Chronos also shows
-  how many trackers were blocked today and this week. Without it, the switch uses AdGuard DNS (no account,
-  no counter). Both block system-wide only when they turn the switch on.
-  - If **yes**: fill in `NEXTDNS_PROFILE` (the ID on the my.nextdns.io setup page, e.g. `abc123`) and
-    `NEXTDNS_API_KEY` (bottom of the account page). Then tell them to set **Settings → Logs → Retention**
-    in NextDNS to **1 week or longer**. With a shorter retention NextDNS deletes the older days, so "this
-    week" always equals "today". The change only keeps data from then on, so the weekly count fills in over
-    the following days.
-  - If **no**: leave both empty.
-- **WEATHER_CITY** (optional): a city name. It can also be set later on the TV in the Chronos menu.
-- **UPDATE_CHECK**: **ask the person** whether Chronos may check for updates. If yes (the default), once a
-  day Chronos asks GitHub's public API for the date of its latest code change and, if it's newer than their
-  build, shows a small dot on the "veil" button and an "Update available" row in the Chronos menu (never a
-  popup). Nothing about them is sent; GitHub only sees an IP address. If no, set `UPDATE_CHECK=false`. It
-  can be switched later in the Chronos menu.
-
-Changing keys means rebuilding (they're compiled into the app). Never commit or share `keys.properties`;
-it's already listed in `source/.gitignore`.
+Muéstrale el script a la persona antes de continuar.
 
 ---
 
-## 4. Build and install
+## 3. Las claves de la persona
+
+Copia `source/keys.properties.example` a `source/keys.properties` y complétalo **con la persona**.
+Guíala para conseguir cada clave:
+
+- **TMDB_KEY** (obligatoria, para las ilustraciones): cuenta de themoviedb.org → Settings → API → solicitar una clave
+  (Developer, uso personal). Usa la **"API Key" v3**, no el token largo de acceso de lectura.
+- **Trakt, Simkl, MDBList o WeTrakr** (para *Continuar viendo*): **no hay nada que configurar.** Deja vacías las líneas `TRAKT_*`,
+  `SIMKL_CLIENT_ID`, `MDBLIST_CLIENT_ID` y `WETRAKR_CLIENT_ID` y la compilación usa las apps compartidas de Chronos
+  (`source/trakt.properties`, `simkl.properties`, `mdblist.properties`, `wetrakr.properties`; públicas a propósito, las apps de inicio de sesión en TV
+  no tienen secreto). Pregunta qué rastreador usa. Iniciarán sesión después **en la TV**: "Conectar un rastreador" en Inicio
+  les deja elegir Trakt, Simkl, MDBList o WeTrakr y muestra un código QR y un código corto para su teléfono. Su cuenta
+  nunca entra en el código. Solo hay un rastreador conectado a la vez.
+  Continuar viendo abre los elementos en **Nuvio**, **Stremio** o **Netflix** (se elige una vez en el menú de Chronos, *Reproducir series
+  con*). El reproductor debe sincronizar su progreso con la misma cuenta de rastreador (Nuvio sincroniza con Trakt; revisa los
+  ajustes del reproductor para Simkl, MDBList o WeTrakr).
+  - **Netflix** no envía su progreso a ningún rastreador. Por eso Chronos lee además la lista "Watch Next" de Android TV (ver el permiso
+    `READ_EPG_DATA` en la fase 4). Es opcional y depende de que la TV lo permita.
+  - Solo si quieren **su propia app de Trakt**: trakt.tv → Settings → Your API Apps → New application, cualquier
+    nombre, URI de redirección `urn:ietf:wg:oauth:2.0:oob`. Pueden ingresar su ID de cliente en la TV (Conectar Trakt →
+    *Usar tu propia app de Trakt*). Chronos lo guarda en la TV y también lo escribe en
+    `/sdcard/Android/data/dev.chronos.launcher/files/trakt.properties`. Al recompilar, cópialo a
+    `keys.properties` para que quede integrado: `adb shell cat /sdcard/Android/data/dev.chronos.launcher/files/trakt.properties`.
+    Deja `TRAKT_CLIENT_SECRET` vacío: las apps nuevas de Trakt son solo PKCE.
+- **NextDNS** (opcional): **pregunta a la persona si quiere usar NextDNS** para el interruptor de bloqueo de anuncios.
+  Explica primero la opción: con NextDNS (cuenta gratuita en nextdns.io, con sus propias listas de bloqueo) Chronos también muestra
+  cuántos rastreadores se bloquearon hoy y esta semana. Sin él, el interruptor usa AdGuard DNS (sin cuenta,
+  sin contador). Ambos bloquean en todo el sistema solo cuando se enciende el interruptor.
+  - Si **sí**: completa `NEXTDNS_PROFILE` (el ID de la página de configuración de my.nextdns.io, p. ej. `abc123`) y
+    `NEXTDNS_API_KEY` (al final de la página de la cuenta). Luego indícale que configure **Settings → Logs → Retention**
+    en NextDNS a **1 semana o más**. Con una retención menor NextDNS borra los días anteriores, así que "esta
+    semana" siempre será igual a "hoy". El cambio solo conserva datos desde ese momento, así que el conteo semanal se va llenando
+    en los días siguientes.
+  - Si **no**: deja ambos vacíos.
+- **WEATHER_CITY** (opcional): el nombre de una ciudad. También se puede definir después en la TV, en el menú de Chronos.
+- **UPDATE_CHECK**: **pregunta a la persona** si Chronos puede buscar actualizaciones. Está **apagado por defecto**. Si lo activa
+  (`UPDATE_CHECK=true`), una vez al día Chronos pregunta a la API pública de GitHub la fecha del último cambio de código y, si es más
+  reciente que su versión, muestra un puntito en el botón "chronos" y una fila "Actualización disponible" en el menú de Chronos (nunca una
+  ventana emergente). No se envía nada sobre la persona; GitHub solo ve una dirección IP.
+
+Cambiar las claves implica recompilar (van incluidas en la app). Nunca subas ni compartas `keys.properties`;
+ya está en la lista de `source/.gitignore`.
+
+---
+
+## 4. Compilar e instalar
 
 ```sh
 cd source
 ./gradlew assembleRelease          # Windows: gradlew.bat assembleRelease
 ```
-Install only after `BUILD SUCCESSFUL`. On Windows, R8 sometimes locks `classes.dex`; just run the build
-again. The app is at `source/app/build/outputs/apk/release/app-release.apk`. It's signed with this
-computer's debug key, so later updates must be built on the same computer. A build from a different
-computer needs an uninstall first, which also signs them out of their tracker.
+Instala solo después de `BUILD SUCCESSFUL`. En Windows, R8 a veces bloquea `classes.dex`; basta con volver a ejecutar
+la compilación. La app queda en `source/app/build/outputs/apk/release/app-release.apk`. Está firmada con la clave de depuración
+de esta computadora, así que las actualizaciones posteriores deben compilarse en la misma computadora. Una compilación hecha en otra
+computadora requiere desinstalar primero, lo que también cierra su sesión del rastreador.
 
-Ask, then run:
+> **Si el APK viene de GitHub Actions:** para que las versiones nuevas se instalen encima de las anteriores, el repositorio
+> debe tener el secreto `DEBUG_KEYSTORE_BASE64` (ver `README.md`). Sin él, cada build tiene una firma distinta y
+> `adb install -r` falla con `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
+
+Pregunta y luego ejecuta:
 ```sh
 adb install -r app/build/outputs/apk/release/app-release.apk
 adb shell pm grant dev.chronos.launcher android.permission.WRITE_SECURE_SETTINGS
 adb shell pm grant dev.chronos.launcher android.permission.RECORD_AUDIO
-adb shell pm grant dev.chronos.launcher com.android.providers.tv.permission.READ_EPG_DATA   # optional: Netflix Continue watching; may be refused on this TV, that's fine
+adb shell pm grant dev.chronos.launcher com.android.providers.tv.permission.READ_EPG_DATA   # opcional: Continuar viendo de Netflix; puede ser rechazado por esta TV, no pasa nada
 adb shell cmd notification allow_listener dev.chronos.launcher/dev.veil.launcher.MediaListener
 ```
-Home-button helper: **append** to the existing list, ':'-separated, without replacing it:
+Ayudante del botón Inicio: **añade** al final de la lista existente, separado por ':', sin reemplazarla:
 ```sh
-adb shell settings get secure enabled_accessibility_services     # e.g. "null" or "a/b:c/d"
-adb shell settings put secure enabled_accessibility_services "<existing>:dev.chronos.launcher/dev.veil.launcher.HomeButtonService"
+adb shell settings get secure enabled_accessibility_services     # p. ej. "null" o "a/b:c/d"
+adb shell settings put secure enabled_accessibility_services "<existente>:dev.chronos.launcher/dev.veil.launcher.HomeButtonService"
 adb shell settings put secure accessibility_enabled 1
 ```
-(If the existing value is `null` or empty, put just Chronos's entry.) Chronos also re-enables this itself if
-Android ever turns it off.
+(Si el valor existente es `null` o está vacío, pon solo la entrada de Chronos.) Chronos también lo reactiva por sí mismo si
+Android lo desactiva alguna vez.
 
-Make Chronos the home screen:
+Haz que Chronos sea la pantalla de inicio:
 ```sh
 adb shell cmd role add-role-holder --user 0 android.app.role.HOME dev.chronos.launcher        # Android 10+
-adb shell cmd package set-home-activity --user 0 dev.chronos.launcher/.MainActivity           # Android 9 (or as fallback)
-adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME   # check
+adb shell cmd package set-home-activity --user 0 dev.chronos.launcher/dev.veil.launcher.MainActivity   # Android 9 (o como alternativa)
+adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME   # comprobar
 ```
-Chronos Ambient as the screensaver (the TV's own timeout setting is untouched):
+Chronos Ambient como protector de pantalla (el tiempo de espera propio de la TV no se toca):
 ```sh
-adb shell settings put secure screensaver_components dev.chronos.launcher/dev.veil.launcher.ChronosDream
+adb shell settings put secure screensaver_components dev.chronos.launcher/dev.veil.launcher.VeilDream
 ```
-Fresh installs need all the grants above. Updates (`install -r`) keep them.
+Las instalaciones nuevas necesitan todos los permisos anteriores. Las actualizaciones (`install -r`) los conservan.
 
-**About the Home button:** on Google TV, Home goes to Google's launcher first, and Chronos swaps it out (a brief
-flash). That's expected and accepted. On other TVs Home usually opens Chronos directly. Don't disable the stock
-launcher to "fix" the flash (rule 1).
-
----
-
-## 5. First run and checks (the person uses the remote)
-
-Guide them through, and confirm each works:
-1. **Home** shows Chronos. Press Home inside another app: it comes back to Chronos.
-2. **Connect a tracker**: they pick Trakt, Simkl, MDBList or WeTrakr, scan the QR code (or enter the code on the
-   service's site), and Continue watching fills in. Then in the Chronos menu, *Play shows with*: Nuvio or
-   Stremio, and press a show to check it opens the right episode.
-3. **Artwork and logos** load. If they're missing, the TMDB key is wrong.
-4. **Apps row**: Chronos starts with TizenTube, Nuvio and Spotify pinned. Any of them that isn't installed is
-   simply left out (the row always ends with *All apps*). Help them pin their own apps: *All apps* → hold
-   OK on an app → *Pin to Home*. Pinned apps can be moved left/right the same way.
-5. **Chronos menu** (OK on the "veil" button top left): which app plays shows, theme, weather city, music
-   mode (album art or visualizer), visualizer settings.
-6. **Privacy pill**: turning it on enables encrypted DNS. Browse a bit to check sites still load. Pause/off work.
-7. **Music**: play something in Spotify or similar, then open Ambient (Chronos menu → *Start Chronos Ambient*, or wait
-   for the screensaver). Album art, or the visualizer, should react.
-
-Useful logs: `adb logcat -s ChronosViz ChronosAudio AndroidRuntime`
-- `ChronosViz` logs the visualizer's fps every 10 s.
-- `ChronosAudio` logs beat-tracking stats every 5 s (bpm, how many hits landed on the beat).
-- `AndroidRuntime` shows crashes.
+**Sobre el botón Inicio:** en Google TV, Inicio va primero al launcher de Google y Chronos lo reemplaza (un parpadeo breve). Es
+lo esperado y aceptado. En otras TVs, Inicio suele abrir Chronos directamente. No deshabilites el
+launcher original para "arreglar" el parpadeo (regla 1).
 
 ---
 
-## 6. Performance on this TV (it's likely slower than the TV Chronos was built on)
+## 5. Primer uso y comprobaciones (la persona usa el control remoto)
 
-Chronos was tuned on a Google TV Streamer (PowerVR GE9215 GPU). Most TVs are similar or slower. **Measure;
-don't guess.** Ask permission first if you'll press remote buttons yourself.
+Guíala y confirma que cada cosa funciona:
+1. **Inicio** muestra Chronos. Pulsa Inicio dentro de otra app: vuelve a Chronos.
+2. **Conectar un rastreador**: elige Trakt, Simkl, MDBList o WeTrakr, escanea el código QR (o ingresa el código en el
+   sitio del servicio) y Continuar viendo se llena. Luego, en el menú de Chronos, *Reproducir series con*: Nuvio,
+   Stremio o Netflix, y pulsa una serie para comprobar que abre el episodio correcto.
+3. **Ilustraciones y logos** cargan. Si faltan, la clave de TMDB es incorrecta.
+4. **Fila de apps**: Chronos empieza con TizenTube, Nuvio y Spotify fijados. Las que no estén instaladas
+   simplemente se omiten (la fila siempre termina con *Todas las apps*). Ayúdales a fijar sus propias apps: *Todas las apps* → mantén
+   OK sobre una app → *Fijar en Inicio*. Las apps fijadas se pueden mover a izquierda/derecha del mismo modo.
+5. **Menú de Chronos** (OK en el botón "chronos" de arriba a la izquierda): qué app reproduce las series, tema, ciudad del clima, modo
+   música (portada o visualizador), ajustes del visualizador.
+6. **Botón de privacidad**: al encenderlo se activa el DNS cifrado. Navega un poco para comprobar que los sitios siguen cargando. Pausar/apagar funcionan.
+7. **Música**: reproduce algo en Spotify o similar y abre Ambient (menú de Chronos → *Iniciar Chronos Ambient*, o espera
+   al protector de pantalla). La portada, o el visualizador, debe reaccionar. Si la canción tiene letra, aparece sincronizada.
+8. **Netflix (opcional)**: empieza un título en Netflix, vuelve a Inicio y comprueba si aparece en Continuar viendo. Si no aparece,
+   la TV no concedió `READ_EPG_DATA`; no es un fallo de Chronos.
+
+Registros útiles: `adb logcat -s VeilViz VeilAudio VeilSync AndroidRuntime`
+- `VeilViz` registra los fps del visualizador cada 10 s.
+- `VeilAudio` registra estadísticas del seguimiento del ritmo cada 5 s (bpm, cuántos golpes cayeron en el tiempo).
+- `VeilSync` registra qué se pidió a los rastreadores y por qué (nunca los datos).
+- `AndroidRuntime` muestra los cierres inesperados.
+
+---
+
+## 6. Rendimiento en esta TV (probablemente es más lenta que la TV en la que se creó Chronos)
+
+Chronos se afinó en un Google TV Streamer (GPU PowerVR GE9215). La mayoría de las TVs son parecidas o más lentas. **Mide;
+no adivines.** Pide permiso primero si vas a pulsar botones del control remoto tú mismo.
 
 ```sh
 adb shell dumpsys gfxinfo dev.chronos.launcher reset
-# ...person uses Home for ~20 s: move between cards, open the Chronos menu and the privacy panel...
+# ...la persona usa Inicio unos 20 s: se mueve entre tarjetas, abre el menú de Chronos y el panel de privacidad...
 adb shell dumpsys gfxinfo dev.chronos.launcher | grep -E "Total frames|Janky frames|90th|95th"
 ```
-- Home idle is expected to draw only ~30 fps (the slow backdrop drift) with almost no jank.
-- Moving between cards around 5% jank is normal.
-- Visualizer: `ChronosViz` should report ~30 fps.
+- Se espera que Inicio en reposo dibuje solo ~30 fps (el lento desplazamiento del fondo) con casi nada de saltos.
+- Al moverse entre tarjetas, alrededor de un 5 % de fotogramas con saltos es normal.
+- Visualizador: `VeilViz` debería reportar ~30 fps.
 
-### Lite mode (only for you, the agent; use only if needed)
+### Modo ligero (solo para ti, el agente; úsalo únicamente si hace falta)
 
-There is a build switch for slow TVs. **It is off by default. Keep it off unless measurements show the TV
-can't keep up**, for example Home or card navigation consistently above ~15% janky frames, or the visualizer
-well below 25 fps. If so, explain the trade-off to the person and ask before turning it on. It changes:
-- the visualizer renders at 640x360 instead of 960x540, with a smaller internal buffer (softer, about half the work);
-- the slow pan/zoom of the Home backdrop is switched off (the artwork stays still).
+Hay un interruptor de compilación para TVs lentas. **Está apagado por defecto. Mantenlo apagado salvo que las mediciones muestren que la TV
+no da abasto**, por ejemplo Inicio o la navegación entre tarjetas con más de ~15 % de fotogramas con saltos de forma constante, o el visualizador
+muy por debajo de 25 fps. En ese caso, explica el compromiso a la persona y pregunta antes de activarlo. Cambia:
+- el visualizador se dibuja a 640x360 en vez de 960x540, con un búfer interno más pequeño (más suave, aproximadamente la mitad del trabajo);
+- se apaga el lento paneo/zoom del fondo de Inicio (la ilustración queda quieta).
 
-To turn it on, add `LITE_MODE=true` to `source/keys.properties`, rebuild, `adb install -r`, then measure
-again to confirm it helped. To turn it off, remove the line (or set `false`) and rebuild. Don't mention it in
+Para activarlo, añade `LITE_MODE=true` a `source/keys.properties`, recompila, `adb install -r` y mide
+de nuevo para confirmar que ayudó. Para apagarlo, quita la línea (o pon `false`) y recompila. No lo menciones en
 `README.md`.
 
-Before lite mode, or instead of it, the person can lower **Trails** and **Glow** in the visualizer settings.
+Antes del modo ligero, o en lugar de él, la persona puede bajar **Estelas** y **Resplandor** en los ajustes del visualizador.
 
 ---
 
-## 7. Updating Chronos
+## 7. Actualizar Chronos
 
-When the person asks to update Chronos (the Chronos menu says "Update available"), on **the same computer** that
-built it (the signing key lives there):
+Cuando la persona pida actualizar Chronos, en **la misma computadora** que lo
+compiló (ahí vive la clave de firma):
 
-1. **Get the new code:** `git pull` in this repo. If they changed files themselves, show them what
-   `git pull` would overwrite and ask first. If they downloaded a ZIP instead of cloning, download the new
-   ZIP and copy their `source/keys.properties` and `source/local.properties` into it.
-2. **Read what changed** (`git log --oneline` since their version) and tell them in a sentence or two.
-   If `keys.properties.example` gained new lines, ask about those keys (the old ones stay as they are).
-3. **Build:** `./gradlew assembleRelease` with their existing `keys.properties` (Windows: run again if
-   `classes.dex` is locked).
-4. **Find the TV:** the wireless-debugging port changes after a reboot, so reconnect with
-   `adb mdns services` / `adb connect <ip:port>` if needed.
-5. **Ask, then install:** `adb install -r app/build/outputs/apk/release/app-release.apk`.
-   An update keeps everything: permissions, home screen, screensaver, tracker sign-in and settings. No grants
-   need redoing. Never uninstall to "fix" an update; if it fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`,
-   see Troubleshooting and ask before uninstalling (that resets everything).
-6. **Check:** Home still opens Chronos, and the dot on the "veil" button is gone.
+1. **Obtén el código nuevo:** `git pull` en este repositorio. Si cambiaron archivos por su cuenta, muéstrales lo que
+   `git pull` sobrescribiría y pregunta primero. Si descargaron un ZIP en vez de clonar, descarga el nuevo
+   ZIP y copia dentro sus `source/keys.properties` y `source/local.properties`.
+2. **Lee qué cambió** (`git log --oneline` desde su versión) y cuéntaselo en una o dos frases.
+   Si `keys.properties.example` ganó líneas nuevas, pregunta por esas claves (las antiguas se quedan como están).
+3. **Compila:** `./gradlew assembleRelease` con su `keys.properties` actual (Windows: vuelve a ejecutar si
+   `classes.dex` está bloqueado).
+4. **Encuentra la TV:** el puerto de depuración inalámbrica cambia tras un reinicio, así que reconecta con
+   `adb mdns services` / `adb connect <ip:puerto>` si hace falta.
+5. **Pregunta y luego instala:** `adb install -r app/build/outputs/apk/release/app-release.apk`.
+   Una actualización lo conserva todo: permisos, pantalla de inicio, protector de pantalla, sesión del rastreador y ajustes. No hay
+   que repetir ningún permiso. Nunca desinstales para "arreglar" una actualización; si falla con `INSTALL_FAILED_UPDATE_INCOMPATIBLE`,
+   mira Solución de problemas y pregunta antes de desinstalar (eso restablece todo).
+6. **Comprueba:** Inicio sigue abriendo Chronos y el puntito del botón "chronos" desapareció.
 
-The section-0 rules still apply: don't press buttons on the TV while they use it, no force-stop.
+Las reglas de la sección 0 siguen vigentes: no pulses botones de la TV mientras la usan, ni force-stop.
 
 ---
 
-## 8. If you change the code
+## 8. Si cambias el código
 
-Rules that keep Chronos smooth on weak TV GPUs:
-- **Pre-render anything full-screen.** Live full-screen gradients, `RenderEffect` blur and non-standard
-  blend modes (Overlay/Screen) cost 15–35 ms a frame each on TV GPUs. Anything that animates on Home sits on
-  pre-rendered images (see `HomeShade`, `FrostCache`, `SlideshowShade`).
-- **Read animation values in `graphicsLayer {}` / draw blocks**, not during composition, or the whole screen
-  recomposes every frame.
-- **Keep `clearAndSetSemantics {}` on the app, dream and dialog roots.** Chronos's Home helper is an
-  accessibility service, so Compose thinks a screen reader may be on and would rebuild its semantics tree on
-  every animated frame (~70% of the main thread).
-- **Fade with `CompositingStrategy.ModulateAlpha`**, not offscreen layers.
-- **Profile:** Chronos is `profileable`.
-  `adb shell simpleperf record --app dev.chronos.launcher --duration 8 -g -o /data/local/tmp/p.data`, then
-  `simpleperf report --sort symbol --children`. Decode names with `app/build/outputs/mapping/release/mapping.txt`.
-- The UI is laid out for 1920x1080 at density 2 (dp-based). Other resolutions scale.
-- Unit tests: `./gradlew testReleaseUnitTest`.
+Reglas que mantienen Chronos fluido en GPUs de TV débiles:
+- **Pre-renderiza todo lo que sea de pantalla completa.** Los degradados a pantalla completa en vivo, el desenfoque con `RenderEffect` y los
+  modos de mezcla no estándar (Overlay/Screen) cuestan 15–35 ms por fotograma cada uno en GPUs de TV. Todo lo que se anima en Inicio se apoya en
+  imágenes pre-renderizadas (ver `HomeShade`, `FrostCache`, `SlideshowShade`).
+- **Lee los valores de animación en `graphicsLayer {}` / bloques de dibujo**, no durante la composición, o toda la pantalla
+  se recompone en cada fotograma.
+- **Mantén `clearAndSetSemantics {}` en las raíces de la app, el protector y los diálogos.** El ayudante de Inicio de Chronos es un
+  servicio de accesibilidad, así que Compose cree que puede haber un lector de pantalla activo y reconstruiría su árbol de semántica en
+  cada fotograma animado (~70 % del hilo principal).
+- **Desvanece con `CompositingStrategy.ModulateAlpha`**, no con capas fuera de pantalla.
+- **Perfila:** Chronos es `profileable`.
+  `adb shell simpleperf record --app dev.chronos.launcher --duration 8 -g -o /data/local/tmp/p.data`, luego
+  `simpleperf report --sort symbol --children`. Decodifica los nombres con `app/build/outputs/mapping/release/mapping.txt`.
+- La interfaz está diseñada para 1920x1080 con densidad 2 (basada en dp). Otras resoluciones se escalan.
+- Pruebas unitarias: `./gradlew testReleaseUnitTest`.
+- Los textos de la interfaz están en español, directamente en los archivos de `ui/` (no en `strings.xml`). Mantén ese idioma al añadir pantallas.
+- Cuidado al traducir o renombrar: algunos textos entre comillas son **valores de código** (p. ej. `"blocked"` en `NextDnsStats.kt`,
+  o `"veil"` / `"viz"` como claves de ajustes). No los cambies.
 
-## Troubleshooting
+## Solución de problemas
 
-- **`INSTALL_FAILED_UPDATE_INCOMPATIBLE`**: it was built on another computer (different signature). Ask,
-  then `adb uninstall dev.chronos.launcher` and install again. All grants must then be redone.
-- **Home button stops opening Chronos**: check `enabled_accessibility_services` still contains Chronos's entry and
-  `accessibility_enabled` is 1 (rule 5: no force-stop).
-- **No "now playing"**: redo `cmd notification allow_listener ...`.
-- **Visualizer missing or flat**: re-grant `RECORD_AUDIO`. If the menu says "not supported on this TV", the
-  GPU lacks OpenGL ES 3.0.
-- **The TV's ADB port changes after a reboot** (wireless debugging): reconnect with `adb mdns services` /
+- **`INSTALL_FAILED_UPDATE_INCOMPATIBLE`**: se compiló en otra computadora (firma distinta). Pregunta,
+  luego `adb uninstall dev.chronos.launcher` e instala de nuevo. Habrá que repetir todos los permisos.
+- **El botón Inicio deja de abrir Chronos**: comprueba que `enabled_accessibility_services` siga conteniendo la entrada de Chronos y que
+  `accessibility_enabled` sea 1 (regla 5: no force-stop).
+- **No aparece "reproduciendo ahora"**: repite `cmd notification allow_listener ...`.
+- **Visualizador ausente o plano**: vuelve a conceder `RECORD_AUDIO`. Si el menú dice "no compatible con esta TV", la
+  GPU no tiene OpenGL ES 3.0.
+- **No aparece Netflix en Continuar viendo**: la TV no concedió `READ_EPG_DATA` o no tiene proveedor "Watch Next". Prueba el comando `pm grant`
+  de la fase 4; si lo rechaza, no hay forma de leerlo y se puede seguir usando Netflix como reproductor.
+- **El puerto ADB de la TV cambia tras un reinicio** (depuración inalámbrica): reconecta con `adb mdns services` /
   `adb connect`.
