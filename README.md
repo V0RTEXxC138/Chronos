@@ -86,7 +86,7 @@ llevan la misma firma ([`source/signing/`](source/signing)) y un número de vers
 
 ### Para quien mantiene el repositorio
 
-1. En **Settings → Secrets and variables → Actions** crea el secreto `TMDB_KEY` (obligatorio).
+1. En **Settings → Secrets and variables → Actions** crea el secreto `TMDB_KEY` (recomendado: sin él el APK se compila igual, pero sin ilustraciones ni logos).
    Opcionales: `NEXTDNS_PROFILE`, `NEXTDNS_API_KEY` y `WEATHER_CITY`.
 2. Sube un cambio en `source/` a `main`, o ve a **Actions → Build Chronos APK → Run workflow**.
 3. Aparece una nueva Release (`v1.0.N`) con `Chronos.apk`.

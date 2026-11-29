@@ -47,7 +47,9 @@ jobs:
           NEXTDNS_API_KEY: ${{ secrets.NEXTDNS_API_KEY }}
           WEATHER_CITY: ${{ secrets.WEATHER_CITY }}
         run: |
-          test -n "$TMDB_KEY" || { echo "::error::Falta el secreto TMDB_KEY (Settings > Secrets and variables > Actions)"; exit 1; }
+          if [ -z "$TMDB_KEY" ]; then
+            echo "::warning::Falta el secreto TMDB_KEY: el APK se compila igual, pero sin ilustraciones ni logos (Settings > Secrets and variables > Actions)."
+          fi
           {
             echo "TMDB_KEY=$TMDB_KEY"
             echo "NEXTDNS_PROFILE=$NEXTDNS_PROFILE"
