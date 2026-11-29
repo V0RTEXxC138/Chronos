@@ -31,7 +31,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
+      # El ejecutor ubuntu-latest ya trae el SDK de Android (ANDROID_HOME). Solo aceptamos las licencias para que
+      # Gradle pueda descargar lo que falte.
+      - name: Accept Android SDK licenses
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKM" ]; then yes | "$SDKM" --licenses > /dev/null || true; fi
 
       - name: Write keys.properties from secrets
         working-directory: source
