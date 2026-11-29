@@ -67,6 +67,8 @@ android {
         buildConfigField("String", "NEXTDNS_PROFILE", key("NEXTDNS_PROFILE"))
         buildConfigField("String", "NEXTDNS_API_KEY", key("NEXTDNS_API_KEY"))
         buildConfigField("String", "WEATHER_CITY", key("WEATHER_CITY"))
+        // Your own DNS-over-TLS hostname, offered as one more provider in the ad blocking menu (optional).
+        buildConfigField("String", "DNS_HOST", key("DNS_HOST"))
         // "Update available" in the Veil menu: one request a day to GitHub's public API. On unless
         // keys.properties has UPDATE_CHECK=false (it can also be switched off on the TV).
         buildConfigField("boolean", "UPDATE_CHECK", (keys.getProperty("UPDATE_CHECK", "false").trim() == "true").toString())

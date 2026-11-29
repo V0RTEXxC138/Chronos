@@ -130,7 +130,72 @@ object Lyrics {
     private fun fetchBackups(title: String, artist: String?, durationMs: Long): Song? {
         val mainArtist = artist?.let { primaryArtist(it) }
         return runCatching { fetchNetease(title, mainArtist, durationMs) }.getOrNull()
+            ?: runCatching { fetchKugou(title, mainArtist, durationMs) }.getOrNull()
+            ?: runCatching { fetchQq(title, mainArtist, durationMs) }.getOrNull()
             ?: runCatching { fetchOvh(title, mainArtist, durationMs) }.getOrNull()
+    }
+
+    /** Same song, same artist, similar length? Shared by the backup sources. */
+    private fun sameSong(title: String, artist: String?, candTitle: String, candArtists: List<String>, wantSec: Double, candSec: Double): Boolean {
+        val nt = norm(cleanTitle(title)); val st = norm(cleanTitle(candTitle))
+        if (st.isEmpty() || !(st == nt || st.contains(nt) || nt.contains(st))) return false
+        val na = artist?.let { norm(it) }
+        if (!na.isNullOrEmpty() && candArtists.none { a -> val an = norm(a); an.isNotEmpty() && (an.contains(na) || na.contains(an)) }) return false
+        return !(wantSec > 0 && candSec > 0 && abs(candSec - wantSec) > 6)
+    }
+
+    /** KuGou: search the song, find its lyric candidates, download the LRC (base64). Line-synced, no key. */
+    private fun fetchKugou(title: String, artist: String?, durationMs: Long): Song? {
+        val query = cleanTitle(title) + (artist?.let { " $it" } ?: "")
+        val (code, text) = Http.call("GET", "https://mobileservice.kugou.com/api/v3/search/song?format=json&keyword=${enc(query)}&page=1&pagesize=8&showtype=1")
+        if (code != 200) return null
+        val infos = JSONObject(text).optJSONObject("data")?.optJSONArray("info") ?: return null
+        val wantSec = durationMs / 1000.0
+        for (i in 0 until infos.length()) {
+            val s = infos.optJSONObject(i) ?: continue
+            val hash = s.optString("hash").takeIf { it.isNotEmpty() } ?: continue
+            // KuGou joins artists with "、"; the title is sometimes "Artist - Song".
+            val artists = s.optString("singername").split("、", "/", "&")
+            val name = s.optString("songname").substringAfter(" - ", s.optString("songname"))
+            if (!sameSong(title, artist, name, artists, wantSec, s.optDouble("duration", 0.0))) continue
+            val (c1, b1) = Http.call("GET", "https://lyrics.kugou.com/search?ver=1&man=yes&client=pc&hash=$hash")
+            if (c1 != 200) continue
+            val cand = JSONObject(b1).optJSONArray("candidates")?.optJSONObject(0) ?: continue
+            val (c2, b2) = Http.call("GET", "https://lyrics.kugou.com/download?ver=1&client=pc&fmt=lrc&charset=utf8&id=${cand.optString("id")}&accesskey=${cand.optString("accesskey")}")
+            if (c2 != 200) continue
+            val content = JSONObject(b2).optString("content").takeIf { it.isNotEmpty() } ?: continue
+            val lrc = String(android.util.Base64.decode(content, android.util.Base64.DEFAULT), Charsets.UTF_8).removePrefix("\uFEFF")
+            parseLrc(lrc, durationMs).takeIf { it.lines.size > 3 }?.let { return it }
+        }
+        return null
+    }
+
+    /** QQ Music's public web endpoints (needs a Referer). Line-synced for a lot of Asian and Latin catalogue. */
+    private fun fetchQq(title: String, artist: String?, durationMs: Long): Song? {
+        val headers = mapOf("Referer" to "https://y.qq.com/")
+        val query = cleanTitle(title) + (artist?.let { " $it" } ?: "")
+        val (code, text) = Http.call("GET", "https://c.y.qq.com/soso/fcgi-bin/client_search_cp?format=json&n=8&p=1&w=${enc(query)}", headers)
+        if (code != 200) return null
+        val list = JSONObject(text).optJSONObject("data")?.optJSONObject("song")?.optJSONArray("list") ?: return null
+        val wantSec = durationMs / 1000.0
+        for (i in 0 until list.length()) {
+            val s = list.optJSONObject(i) ?: continue
+            val mid = s.optString("songmid").takeIf { it.isNotEmpty() } ?: continue
+            val singers = s.optJSONArray("singer")
+            val artists = if (singers == null) emptyList() else (0 until singers.length()).map { singers.optJSONObject(it)?.optString("name").orEmpty() }
+            if (!sameSong(title, artist, s.optString("songname"), artists, wantSec, s.optDouble("interval", 0.0))) continue
+            val (c2, b2) = Http.call("GET", "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?format=json&nobase64=1&songmid=$mid", headers)
+            if (c2 != 200) continue
+            var lrc = JSONObject(b2).optString("lyric")
+            if (lrc.isBlank()) continue
+            // Some replies are base64 anyway; entities like &#58; stand for ':' etc.
+            if (!lrc.contains('[')) lrc = runCatching { String(android.util.Base64.decode(lrc, android.util.Base64.DEFAULT), Charsets.UTF_8) }.getOrDefault(lrc)
+            lrc = Regex("&#(\\d+);").replace(lrc) { it.groupValues[1].toInt().toChar().toString() }
+                .replace("&apos;", "'").replace("&amp;", "&")
+            val clean = lrc.lines().filterNot { CREDIT.containsMatchIn(it) }.joinToString("\n")
+            parseLrc(clean, durationMs).takeIf { it.lines.size > 3 }?.let { return it }
+        }
+        return null
     }
 
     /** NetEase Cloud Music's public web endpoints: line-synced lyrics for many songs LRCLIB doesn't have. */

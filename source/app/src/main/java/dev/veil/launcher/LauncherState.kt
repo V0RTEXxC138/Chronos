@@ -105,6 +105,9 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
     val dnsAvailable: Boolean get() = dns.canControl
     var dnsOn by mutableStateOf(dns.isOn)
         private set
+    /** The ad blocking provider in use (AdGuard, NextDNS...). The NextDNS counter and exceptions only apply to NextDNS. */
+    var dnsProviderId by mutableStateOf(dns.selected.id.also { NextDnsStats.active = it == "nextdns" })
+        private set
     /** When a pause ends (epoch ms), 0 when not paused. */
     var dnsResumeAt by mutableStateOf(dns.resumeAt)
         private set
@@ -126,7 +129,59 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
         private set
     var dnsDetails by mutableStateOf<NextDnsStats.Details?>(null)
         private set
-    val dnsProvider: String get() = if (NextDnsStats.enabled) "NextDNS" else "AdGuard DNS"
+    val dnsProvider: String get() = dns.providers.firstOrNull { it.id == dnsProviderId }?.label ?: dns.selected.label
+
+    /** Next provider in the list. If ad blocking was on, it is switched to the new one (and verified, like turning it on). */
+    fun cycleDnsProvider() {
+        if (dnsBusy) return
+        val wasOn = dns.isOn
+        val next = dns.cycleProvider()
+        dnsProviderId = next.id
+        NextDnsStats.active = next.id == "nextdns"
+        lastStats = 0; lastDetails = 0
+        showToast("Proveedor: ${next.label}")
+        if (wasOn) changeDns(DnsAction.ON) else { dnsOn = dns.isOn; refreshExtras() }
+    }
+
+    // ---- Exceptions (NextDNS only): let a blocked domain through, or take an exception back ----
+
+    var allowSheet by mutableStateOf(false)
+    var allowLoading by mutableStateOf(false)
+        private set
+    var allowRecent by mutableStateOf<List<String>>(emptyList())
+        private set
+    var allowCurrent by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    fun openAllowSheet() {
+        privacySheet = false
+        allowSheet = true
+        loadAllow()
+    }
+
+    private fun loadAllow() {
+        allowLoading = true
+        scope.launch {
+            val (recent, current) = withContext(Dispatchers.IO) { NextDnsStats.recentBlocked() to NextDnsStats.allowlist() }
+            allowCurrent = current
+            allowRecent = recent.filter { it !in current }
+            allowLoading = false
+        }
+    }
+
+    fun allowDomain(domain: String) = changeAllow(domain, add = true)
+    fun removeAllowed(domain: String) = changeAllow(domain, add = false)
+
+    private fun changeAllow(domain: String, add: Boolean) {
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { if (add) NextDnsStats.allow(domain) else NextDnsStats.removeAllowed(domain) }
+            showToast(
+                if (!ok) "No se pudo cambiar $domain"
+                else if (add) "Permitido: $domain" else "Excepción quitada: $domain",
+            )
+            if (ok) { openAllowSheet() }
+        }
+    }
     val usesNextDns: Boolean get() = NextDnsStats.enabled
     private var lastDetails = 0L
 
@@ -209,6 +264,7 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
         if (screen == Screen.CONNECT) cancelConnect()
         sheet = null
         privacySheet = false
+        allowSheet = false
         musicSheet = false
         resetIdle()
         screen = Screen.HOME
@@ -307,7 +363,10 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
         private set
     private var latestUpdate by mutableStateOf(
         prefs.getString("update_sha", null)?.let {
-            dev.veil.launcher.data.UpdateCheck.Update(it, prefs.getLong("update_time", 0), prefs.getString("update_title", "").orEmpty())
+            dev.veil.launcher.data.UpdateCheck.Update(
+                it, prefs.getLong("update_time", 0), prefs.getString("update_title", "").orEmpty(),
+                prefs.getInt("update_code", 0), prefs.getString("update_url", "").orEmpty(),
+            )
         },
     )
     /** "Ocultar hasta la próxima actualización" belongs to the build it was chosen on; a reinstall shows it again. */
@@ -317,14 +376,9 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
     /** The bigger "Actualización disponible" window, opened from the Veil menu row. */
     var updateDialog by mutableStateOf(false)
 
-    /**
-     * The newer version to mention, if any. "Newer" means changed on GitHub well after this build's own
-     * source (2 h of slack: the public commit is made a little after the code it publishes).
-     */
+    /** The newer version to mention, if any: the latest Release has a higher versionCode than this build. */
     val availableUpdate: dev.veil.launcher.data.UpdateCheck.Update?
-        get() = latestUpdate?.takeIf {
-            updateCheck && it.sha != hiddenUpdate && it.time > BuildConfig.SOURCE_TIME * 1000 + 2 * 3600_000L
-        }
+        get() = latestUpdate?.takeIf { updateCheck && it.sha != hiddenUpdate && it.code > BuildConfig.VERSION_CODE }
 
     fun toggleUpdateCheck() {
         updateCheck = !updateCheck
@@ -348,7 +402,8 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
         scope.launch {
             val u = withContext(Dispatchers.IO) { dev.veil.launcher.data.UpdateCheck.latest() } ?: return@launch
             latestUpdate = u
-            prefs.edit().putString("update_sha", u.sha).putLong("update_time", u.time).putString("update_title", u.title).apply()
+            prefs.edit().putString("update_sha", u.sha).putLong("update_time", u.time).putString("update_title", u.title)
+                .putInt("update_code", u.code).putString("update_url", u.url).apply()
         }
     }
 
@@ -568,7 +623,7 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
 
     /** Music playing: ambient after 30 s idle on Home. Otherwise after 5 min. */
     fun checkIdle() {
-        if (ambient || screen != Screen.HOME || sheet != null || privacySheet || musicSheet || weatherPicker ||
+        if (ambient || screen != Screen.HOME || sheet != null || privacySheet || allowSheet || musicSheet || weatherPicker ||
             vizSettingsOpen || updateDialog || watchSheet != null
         ) return
         val idle = System.currentTimeMillis() - lastInput

@@ -20,9 +20,30 @@ import kotlinx.coroutines.delay
 class PrivateDns(private val context: Context) {
     private val resolver get() = context.contentResolver
 
-    /** NextDNS when a profile is configured (enables the blocked counter), otherwise AdGuard DNS. */
-    val hostname: String =
-        BuildConfig.NEXTDNS_PROFILE.takeIf { it.isNotBlank() }?.let { "$it.dns.nextdns.io" } ?: "dns.adguard-dns.com"
+    /** A DNS-over-TLS resolver that blocks ads and trackers. (Cloudflare and Quad9 only block malware, so they are not offered.) */
+    data class Provider(val id: String, val label: String, val host: String)
+
+    /** NextDNS (only with a profile, it also enables the counter and exceptions), AdGuard, Mullvad, Control D, and your own. */
+    val providers: List<Provider> = buildList {
+        BuildConfig.NEXTDNS_PROFILE.takeIf { it.isNotBlank() }?.let { add(Provider("nextdns", "NextDNS", "$it.dns.nextdns.io")) }
+        add(Provider("adguard", "AdGuard DNS", "dns.adguard-dns.com"))
+        add(Provider("mullvad", "Mullvad", "adblock.dns.mullvad.net"))
+        add(Provider("controld", "Control D", "p2.freedns.controld.com"))
+        BuildConfig.DNS_HOST.takeIf { it.isNotBlank() }?.let { add(Provider("custom", "Propio ($it)", it)) }
+    }
+
+    /** The chosen one; NextDNS (if configured) or AdGuard DNS until you pick another. */
+    val selected: Provider
+        get() = providers.firstOrNull { it.id == prefs.getString("provider", null) } ?: providers.first()
+
+    /** Moves to the next provider in the list and remembers it. */
+    fun cycleProvider(): Provider {
+        val next = providers[(providers.indexOf(selected) + 1) % providers.size]
+        prefs.edit().putString("provider", next.id).apply()
+        return next
+    }
+
+    val hostname: String get() = selected.host
 
     val canControl: Boolean
         get() = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED

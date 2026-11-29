@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import dev.veil.launcher.data.NextDnsStats
 import dev.veil.launcher.data.WatchItem
 import dev.veil.launcher.AppSheet
 import dev.veil.launcher.LauncherState
@@ -58,6 +59,7 @@ fun VeilApp(state: LauncherState) {
     }
     state.sheet?.let { AppMenu(state, it) }
     if (state.privacySheet) PrivacyMenu(state)
+    if (state.allowSheet) AllowMenu(state)
     if (state.musicSheet) MusicMenu(state)
     state.watchSheet?.let { WatchMenu(state, it) }
 
@@ -118,8 +120,22 @@ private fun PrivacyMenu(state: LauncherState) {
             }
             else -> add(SheetAction("Encender", VeilIcons.ShieldOn) { state.turnDnsOn() })
         }
+        add(SheetAction("Proveedor: ${state.dnsProvider}", VeilIcons.Info) { state.cycleDnsProvider() })
+        if (NextDnsStats.enabled) add(SheetAction("Excepciones", VeilIcons.Check) { state.openAllowSheet() })
     }
     ActionSheet(title = "Bloqueo de anuncios · ${state.dnsProvider}", actions = actions, onDismiss = { state.privacySheet = false })
+}
+
+/** NextDNS exceptions: recently blocked domains to let through, and exceptions you can take back. */
+@Composable
+private fun AllowMenu(state: LauncherState) {
+    val actions = buildList {
+        if (state.allowLoading) add(SheetAction("Cargando…", VeilIcons.Timer) { state.openAllowSheet() })
+        state.allowRecent.forEach { d -> add(SheetAction("Permitir $d", VeilIcons.Check) { state.allowDomain(d) }) }
+        state.allowCurrent.forEach { d -> add(SheetAction("Quitar excepción: $d", VeilIcons.Unpin) { state.removeAllowed(d) }) }
+        if (!state.allowLoading && isEmpty()) add(SheetAction("Nada bloqueado hace poco", VeilIcons.Info) { })
+    }
+    ActionSheet(title = "Excepciones del bloqueo", actions = actions, onDismiss = { state.allowSheet = false })
 }
 
 @Composable

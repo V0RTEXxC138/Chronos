@@ -14,8 +14,11 @@ object NextDnsStats {
         val encryptedPct: Int?,
     )
 
+    /** False while another DNS provider is chosen: the stats and exceptions belong to the NextDNS profile only. */
+    @Volatile var active: Boolean = true
+
     val enabled: Boolean
-        get() = BuildConfig.NEXTDNS_PROFILE.isNotBlank() && BuildConfig.NEXTDNS_API_KEY.isNotBlank()
+        get() = active && BuildConfig.NEXTDNS_PROFILE.isNotBlank() && BuildConfig.NEXTDNS_API_KEY.isNotBlank()
 
     private fun get(path: String): JSONObject? {
         val (code, text) = runCatching {
@@ -26,6 +29,44 @@ object NextDnsStats {
             )
         }.getOrNull() ?: return null
         return if (code == 200) runCatching { JSONObject(text) }.getOrNull() else null
+    }
+
+    private fun send(method: String, path: String, body: String? = null): Boolean {
+        val (code, _) = runCatching {
+            Http.call(
+                method, "https://api.nextdns.io/profiles/${BuildConfig.NEXTDNS_PROFILE}$path",
+                mapOf("X-Api-Key" to BuildConfig.NEXTDNS_API_KEY), body,
+            )
+        }.getOrNull() ?: return false
+        return code in 200..299
+    }
+
+    /** Domains recently blocked (newest first, no repeats), to offer as exceptions. Needs log retention on in NextDNS. */
+    fun recentBlocked(max: Int = 6): List<String> {
+        if (!enabled) return emptyList()
+        val data = get("/logs?status=blocked&limit=100")?.optJSONArray("data") ?: return emptyList()
+        val seen = LinkedHashSet<String>()
+        for (i in 0 until data.length()) {
+            val o = data.optJSONObject(i) ?: continue
+            (o.str("root") ?: o.str("domain"))?.let { seen += it }
+            if (seen.size >= max) break
+        }
+        return seen.toList()
+    }
+
+    /** The exceptions already allowed on this profile. */
+    fun allowlist(): List<String> {
+        if (!enabled) return emptyList()
+        val data = get("/allowlist")?.optJSONArray("data") ?: return emptyList()
+        return (0 until data.length()).mapNotNull { data.optJSONObject(it)?.str("id") }
+    }
+
+    fun allow(domain: String): Boolean =
+        enabled && send("POST", "/allowlist", JSONObject().put("id", domain).put("active", true).toString())
+
+    fun removeAllowed(domain: String): Boolean {
+        val hex = domain.toByteArray().joinToString("") { "%02x".format(it) }
+        return enabled && send("DELETE", "/allowlist/hex:$hex")
     }
 
     /** Blocked queries over the last 24 hours, or null if unavailable. */

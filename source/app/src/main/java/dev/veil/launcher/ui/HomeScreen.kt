@@ -113,7 +113,7 @@ fun HomeScreen(state: LauncherState) {
     // Frosted glass: while a menu is open, the artwork behind it turns soft and the page fades back, so
     // the menu's text always sits on a calm surface. Dropdown panels (Veil menu, privacy) leave the top
     // bar alone; full menus (hold menus, pickers) fade it too.
-    val dialogOpen = state.sheet != null || state.privacySheet || state.musicSheet || state.watchSheet != null ||
+    val dialogOpen = state.sheet != null || state.privacySheet || state.allowSheet || state.musicSheet || state.watchSheet != null ||
         state.weatherPicker || state.vizSettingsOpen || state.updateDialog
     val panelOpen = state.veilMenuOpen || (state.privacyFocused && state.dnsAvailable)
     // Read only at draw time (graphicsLayer blocks): reading these during composition rebuilt the whole of

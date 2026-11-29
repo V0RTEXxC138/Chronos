@@ -480,8 +480,7 @@ fun UpdateDialog(state: LauncherState) {
     val later = remember { FocusRequester() }
     val close = { state.updateDialog = false; state.menuReturn = "update" }
     if (u == null) { LaunchedEffect(Unit) { close() }; return }
-    val yours = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")
-        .format(java.time.Instant.ofEpochSecond(dev.veil.launcher.BuildConfig.SOURCE_TIME).atZone(java.time.ZoneId.systemDefault()))
+    val yours = dev.veil.launcher.BuildConfig.VERSION_NAME
     Dialog(onDismissRequest = { Sfx.back(); close() }) {
         Column(
             Modifier.width(400.dp).clip(RoundedCornerShape(20.dp)).background(Veil.Sheet)
@@ -491,7 +490,7 @@ fun UpdateDialog(state: LauncherState) {
             Text("ACTUALIZACIÓN DISPONIBLE", fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Veil.Accent)
             Text("Hay un Chronos más nuevo", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
             Text(
-                "Publicado ${ago(u.time)}. El tuyo es del $yours.",
+                "Publicado ${ago(u.time)}. Tienes la versión $yours.",
                 fontSize = 10.sp, color = Veil.Text.copy(alpha = 0.6f),
             )
             if (u.title.isNotBlank()) {
@@ -501,11 +500,15 @@ fun UpdateDialog(state: LauncherState) {
             }
             Spacer(Modifier.height(2.dp))
             SectionLabel("CÓMO ACTUALIZAR")
-            Text(
-                "Pide a tu agente de IA que \"actualice Chronos\" en la computadora desde la que lo instalaste. Sigue los pasos de " +
-                    "\"Actualizar Chronos\" en AGENT_INSTALL.md. Tus ajustes y tu inicio de sesión se conservan.",
-                fontSize = 11.sp, lineHeight = 16.sp, color = Veil.Text.copy(alpha = 0.8f),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (u.url.isNotBlank()) QrCode(u.url, Modifier.size(104.dp))
+                Text(
+                    "Escanea el código con tu teléfono para bajar el APK nuevo. Instálalo encima del actual con " +
+                        "\"adb install -r Chronos.apk\" (no hace falta desinstalar), o pide a tu agente de IA que lo haga. " +
+                        "Tus ajustes y tu inicio de sesión se conservan.",
+                    fontSize = 11.sp, lineHeight = 16.sp, color = Veil.Text.copy(alpha = 0.8f),
+                )
+            }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Pill(
