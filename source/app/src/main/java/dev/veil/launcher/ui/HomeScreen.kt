@@ -65,7 +65,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.LocalContentColor
-import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import dev.veil.launcher.AppSheet
@@ -148,7 +147,7 @@ fun HomeScreen(state: LauncherState) {
                 ContinueRow(state, focusKey)
                 if (state.news.isNotEmpty()) {
                     Text(
-                        "Novedades  ·  " + state.news.joinToString("   |   "),
+                        tr("Novedades") + "  ·  " + state.news.joinToString("   |   ") { it.text },
                         fontSize = 9.sp, color = Veil.Text.copy(alpha = 0.7f), maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = EDGE).padding(top = 2.dp),

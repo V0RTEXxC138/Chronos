@@ -47,7 +47,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.tv.material3.Icon
-import androidx.tv.material3.Text
 import dev.veil.launcher.data.AudioHub
 import dev.veil.launcher.viz.VizSettings
 import androidx.compose.ui.graphics.graphicsLayer

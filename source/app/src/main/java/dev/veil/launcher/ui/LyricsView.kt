@@ -62,7 +62,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Text
 import androidx.tv.material3.LocalTextStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

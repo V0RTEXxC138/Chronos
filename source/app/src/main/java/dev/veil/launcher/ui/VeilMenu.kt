@@ -66,7 +66,6 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
 import dev.veil.launcher.LauncherState
 import dev.veil.launcher.data.Weather
 import kotlinx.coroutines.Dispatchers
@@ -343,6 +342,17 @@ private fun VeilPanel(state: LauncherState, firstItem: FocusRequester) {
             )
         }
 
+        // Language
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionLabel("IDIOMA")
+            MenuButton(
+                icon = VeilIcons.Info,
+                title = if (Lang.en) "Language: English" else "Idioma: Español",
+                subtitle = if (Lang.en) "Switch to Spanish (Español)" else "Cambiar a inglés (English)",
+                onClick = state::toggleLanguage,
+            )
+        }
+
         // Update check (one small request a day to GitHub's public API)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionLabel("ACTUALIZACIONES")
@@ -581,7 +591,7 @@ fun WeatherPicker(state: LauncherState) {
             if (state.weatherHasOverride && state.weatherDefault.isNotEmpty()) {
                 PickerRow(title = "Usar la predeterminada", subtitle = state.weatherDefault) { state.resetWeatherPlace(); close() }
             }
-            Text("Back to cancel", fontSize = 8.5.sp, color = Veil.Text.copy(alpha = 0.45f))
+            Text("Atrás para cancelar", fontSize = 8.5.sp, color = Veil.Text.copy(alpha = 0.45f))
         }
     }
     LaunchedEffect(Unit) {

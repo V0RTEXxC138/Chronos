@@ -28,6 +28,8 @@ import dev.veil.launcher.data.Tmdb
 import dev.veil.launcher.data.Trakt
 import dev.veil.launcher.data.VeilCache
 import dev.veil.launcher.data.WatchItem
+import dev.veil.launcher.ui.Lang
+import dev.veil.launcher.ui.NewsItem
 import dev.veil.launcher.ui.ThemeState
 import dev.veil.launcher.ui.VeilThemeSpec
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +57,13 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
     private val tmdb = Tmdb(BuildConfig.TMDB_KEY)
     private val prefs = context.getSharedPreferences("veil", Context.MODE_PRIVATE)
 
+    init { Lang.en = prefs.getBoolean("lang_en", false) }
+
+    fun toggleLanguage() {
+        Lang.en = !Lang.en
+        prefs.edit().putBoolean("lang_en", Lang.en).apply()
+    }
+
     /** The one tracker Continue Watching comes from (Trakt unless you picked another). */
     var service by mutableStateOf(Service.of(prefs.getString("tracker", null)))
         private set
@@ -74,7 +83,7 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
     var items by mutableStateOf<List<WatchItem>>(emptyList())
 
     /** "Novedades": the next/latest episode of the shows in Continue Watching, as ready-to-show text. */
-    var news by mutableStateOf<List<String>>(emptyList())
+    var news by mutableStateOf<List<NewsItem>>(emptyList())
         private set
     var focused by mutableStateOf<WatchItem?>(null)
     /** Index of the last focused Continue Watching item, for the "x of N" counter. */
@@ -317,26 +326,19 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
     private fun loadNews(shows: List<WatchItem>) {
         if (!tmdb.enabled) { news = emptyList(); return }
         scope.launch {
-            val lines = withContext(Dispatchers.IO) {
+            val found = withContext(Dispatchers.IO) {
                 val today = java.time.LocalDate.now()
                 shows.filter { !it.isMovie }.take(8).mapNotNull { show ->
                     runCatching {
                         val id = show.tmdb ?: tmdb.find(false, show.imdb, show.tvdb) ?: return@runCatching null
                         val ep = tmdb.episodeInfo(id) ?: return@runCatching null
                         val days = java.time.temporal.ChronoUnit.DAYS.between(today, java.time.LocalDate.parse(ep.airDay)).toInt()
-                        val whenTxt = when {
-                            ep.upcoming && days <= 0 -> "hoy"
-                            ep.upcoming && days == 1 -> "mañana"
-                            ep.upcoming && days <= 14 -> "en $days días"
-                            ep.upcoming -> ep.airDay
-                            days >= -14 -> "estrenado hace ${-days} días"
-                            else -> return@runCatching null // nothing recent or upcoming worth showing
-                        }
-                        Triple(if (ep.upcoming) days else 1000 - days, show.title, "T${ep.season} E${ep.episode} · ${whenTxt}")
+                        if (!ep.upcoming && days < -14) null // nothing recent or upcoming worth showing
+                        else NewsItem(show.title, ep.season, ep.episode, days, ep.upcoming, ep.airDay)
                     }.getOrNull()
-                }.sortedBy { it.first }.map { "${it.second} ${it.third}" }
+                }.sortedBy { it.order }
             }
-            news = lines
+            news = found
         }
     }
 
