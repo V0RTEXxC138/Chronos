@@ -51,6 +51,25 @@ class Tmdb(private val key: String) {
         return art
     }
 
+    /** A show's next (or, failing that, most recent) episode. [airDay] is "yyyy-MM-dd". */
+    data class Episode(val season: Int, val episode: Int, val airDay: String, val upcoming: Boolean)
+
+    fun episodeInfo(tvId: Int): Episode? {
+        if (!enabled) return null
+        val v4 = key.startsWith("eyJ")
+        val url = "https://api.themoviedb.org/3/tv/$tvId" + (if (v4) "" else "?api_key=$key")
+        val headers = if (v4) mapOf("Authorization" to "Bearer $key") else emptyMap()
+        val (code, text) = runCatching { Http.call("GET", url, headers) }.getOrNull() ?: return null
+        if (code != 200) return null
+        val j = JSONObject(text)
+        fun ep(name: String, upcoming: Boolean): Episode? {
+            val o = j.optJSONObject(name) ?: return null
+            val day = o.optString("air_date").takeIf { it.length == 10 } ?: return null
+            return Episode(o.optInt("season_number"), o.optInt("episode_number"), day, upcoming)
+        }
+        return ep("next_episode_to_air", true) ?: ep("last_episode_to_air", false)
+    }
+
     private val found = ConcurrentHashMap<String, Int>()
 
     /** TMDB id for an IMDb (or TVDB) id, via TMDB's /find. Cached; null when TMDB doesn't know it. */

@@ -123,11 +123,17 @@ Una TV no puede pedirlos con una ventana emergente, así que se conceden por ADB
   - **LRCLIB** y, solo si no tiene nada, **NetEase Cloud Music** y **lyrics.ovh**: la canción que suena (título, artista, duración), para obtener la letra.
   - **Open-Meteo**: tu ciudad elegida, para el clima.
   - **API de NextDNS**: tus estadísticas de rastreadores bloqueados, si lo configuraste.
-  - **GitHub**: una vez al día, pide la fecha del último cambio de código de Chronos para mostrar "actualización disponible"
-    en el menú de Chronos. No se envía nada sobre ti. Está apagado por defecto; se enciende en el menú de Chronos, o con
-    `UPDATE_CHECK=true` en `keys.properties`.
+  - **GitHub**: una vez al día, consulta la última versión publicada en Releases para mostrar "actualización disponible"
+    (con un QR para descargarla). No se envía nada sobre ti. Los APK de Releases ya vienen con el aviso activado.
+  - **Letras de canciones**: LRCLIB primero; si no tiene la canción, NetEase, KuGou, QQ Music y lyrics.ovh (solo se envían título,
+    artista y duración).
 - **Tu inicio de sesión del rastreador** se queda en la TV, en el almacenamiento privado de Chronos (excluido de las copias de seguridad de Android).
   Cambiar a otro rastreador cierra la sesión del anterior.
+- **Proveedor de DNS**: en el panel de privacidad puedes alternar entre NextDNS (si hay perfil), AdGuard, Mullvad (bloqueo de
+  anuncios), Control D o uno propio (`DNS_HOST`). Cloudflare y Quad9 no se ofrecen porque no bloquean anuncios.
+- **Excepciones**: el DNS privado es de todo el sistema, así que no se puede excluir una app; con NextDNS (perfil + clave de API y
+  registros activados) puedes permitir un dominio bloqueado desde "Excepciones".
+- **Novedades**: con la clave de TMDB, una línea en Inicio muestra el próximo (o último) episodio de tus series.
 - **El bloqueo por DNS está apagado hasta que lo enciendas.** Usa el DNS privado integrado de Android, así que cubre todas las
   apps de la TV, y se puede pausar o apagar en cualquier momento.
 

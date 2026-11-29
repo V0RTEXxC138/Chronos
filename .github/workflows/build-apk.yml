@@ -55,7 +55,7 @@ jobs:
             echo "NEXTDNS_PROFILE=$NEXTDNS_PROFILE"
             echo "NEXTDNS_API_KEY=$NEXTDNS_API_KEY"
             echo "WEATHER_CITY=$WEATHER_CITY"
-            echo "UPDATE_CHECK=false"
+            echo "UPDATE_CHECK=true"
           } > keys.properties
 
       - name: Version numbers

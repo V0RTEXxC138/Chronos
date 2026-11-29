@@ -72,6 +72,9 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
     var apps by mutableStateOf<List<AppEntry>>(emptyList())
         private set
     var items by mutableStateOf<List<WatchItem>>(emptyList())
+
+    /** "Novedades": the next/latest episode of the shows in Continue Watching, as ready-to-show text. */
+    var news by mutableStateOf<List<String>>(emptyList())
         private set
     var focused by mutableStateOf<WatchItem?>(null)
     /** Index of the last focused Continue Watching item, for the "x of N" counter. */
@@ -297,6 +300,7 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
                 if (source !== tracker) return@launch // switched service while loading
                 items = result
                 VeilCache.items = result
+                loadNews(result)
                 val keep = result.firstOrNull { it.key == focused?.key }
                 focused = keep ?: result.firstOrNull()
                 focusedIndex = if (keep != null) result.indexOf(keep) else 0
@@ -307,6 +311,32 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
                 loading = false
                 connected = tracker.isConnected
             }
+        }
+    }
+
+    private fun loadNews(shows: List<WatchItem>) {
+        if (!tmdb.enabled) { news = emptyList(); return }
+        scope.launch {
+            val lines = withContext(Dispatchers.IO) {
+                val today = java.time.LocalDate.now()
+                shows.filter { !it.isMovie }.take(8).mapNotNull { show ->
+                    runCatching {
+                        val id = show.tmdb ?: tmdb.find(false, show.imdb, show.tvdb) ?: return@runCatching null
+                        val ep = tmdb.episodeInfo(id) ?: return@runCatching null
+                        val days = java.time.temporal.ChronoUnit.DAYS.between(today, java.time.LocalDate.parse(ep.airDay)).toInt()
+                        val whenTxt = when {
+                            ep.upcoming && days <= 0 -> "hoy"
+                            ep.upcoming && days == 1 -> "mañana"
+                            ep.upcoming && days <= 14 -> "en $days días"
+                            ep.upcoming -> ep.airDay
+                            days >= -14 -> "estrenado hace ${-days} días"
+                            else -> return@runCatching null // nothing recent or upcoming worth showing
+                        }
+                        Triple(if (ep.upcoming) days else 1000 - days, show.title, "T${ep.season} E${ep.episode} · ${whenTxt}")
+                    }.getOrNull()
+                }.sortedBy { it.first }.map { "${it.second} ${it.third}" }
+            }
+            news = lines
         }
     }
 

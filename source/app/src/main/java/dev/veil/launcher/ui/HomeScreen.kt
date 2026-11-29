@@ -146,6 +146,14 @@ fun HomeScreen(state: LauncherState) {
                 Hero(hero, state, Modifier.padding(horizontal = EDGE))
                 Spacer(Modifier.height(24.dp))
                 ContinueRow(state, focusKey)
+                if (state.news.isNotEmpty()) {
+                    Text(
+                        "Novedades  ·  " + state.news.joinToString("   |   "),
+                        fontSize = 9.sp, color = Veil.Text.copy(alpha = 0.7f), maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = EDGE).padding(top = 2.dp),
+                    )
+                }
                 Spacer(Modifier.height(14.dp))
                 AppsRow(state, firstFocus, focusKey)
             }
