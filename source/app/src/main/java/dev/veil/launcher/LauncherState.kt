@@ -398,6 +398,7 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
             dev.veil.launcher.data.UpdateCheck.Update(
                 it, prefs.getLong("update_time", 0), prefs.getString("update_title", "").orEmpty(),
                 prefs.getInt("update_code", 0), prefs.getString("update_url", "").orEmpty(),
+                prefs.getString("update_apk", "").orEmpty(), prefs.getLong("update_apk_size", 0),
             )
         },
     )
@@ -424,18 +425,89 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
         prefs.edit().putString("update_hidden", hiddenUpdate).putLong("update_hidden_src", BuildConfig.SOURCE_TIME).apply()
     }
 
-    /** At most once a day, never in the first minutes after boot, silent on any failure. */
+    // ---- In-app updater: notification on entry, download and install without leaving Chronos ----------
+
+    enum class UpdateStep { IDLE, DOWNLOADING, READY }
+    var updateStep by mutableStateOf(UpdateStep.IDLE)
+        private set
+    var updateProgress by mutableStateOf(0)
+        private set
+    var updateError by mutableStateOf<String?>(null)
+        private set
+    /** The notification card on Home. Shown once per launch when a newer version exists. */
+    var updateBanner by mutableStateOf(false)
+        private set
+    private var bannerShown = false
+    private var bannerJob: Job? = null
+    private var updateFile: java.io.File? = null
+
+    private fun maybeShowUpdateBanner() {
+        if (bannerShown || availableUpdate == null) return
+        bannerShown = true
+        updateBanner = true
+        bannerJob = scope.launch {
+            delay(30_000)
+            if (updateStep != UpdateStep.DOWNLOADING && updateError == null) dismissUpdateBanner()
+        }
+    }
+
+    fun dismissUpdateBanner() {
+        bannerJob?.cancel()
+        if (updateBanner) { updateBanner = false; focusHome() }
+    }
+
+    /** Downloads the new APK (first press) and opens Android's installer (when it is downloaded). */
+    fun installUpdate() {
+        val u = availableUpdate ?: return
+        if (updateStep == UpdateStep.DOWNLOADING) return
+        updateError = null
+        bannerJob?.cancel()
+        updateFile?.takeIf { updateStep == UpdateStep.READY && it.exists() }?.let { openInstaller(it); return }
+        if (u.apkUrl.isBlank()) { updateError = "Esta versión no trae un APK para descargar. Usa el código QR."; return }
+        updateStep = UpdateStep.DOWNLOADING
+        updateProgress = 0
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { dev.veil.launcher.data.Updater.download(context, u) { updateProgress = it } }
+            }
+            val file = result.getOrNull()
+            if (file == null) {
+                updateStep = UpdateStep.IDLE
+                updateError = if (result.exceptionOrNull() is dev.veil.launcher.data.Updater.UpdateException)
+                    "El archivo descargado no es una versión válida de Chronos."
+                else "No se pudo descargar la actualización. Revisa la red e inténtalo de nuevo."
+                return@launch
+            }
+            updateFile = file
+            updateStep = UpdateStep.READY
+            openInstaller(file)
+        }
+    }
+
+    private fun openInstaller(file: java.io.File) {
+        when (dev.veil.launcher.data.Updater.install(context, file)) {
+            dev.veil.launcher.data.Updater.InstallResult.STARTED -> Unit
+            dev.veil.launcher.data.Updater.InstallResult.NEEDS_PERMISSION ->
+                updateError = "Activa «Instalar apps desconocidas» para Chronos y pulsa Instalar otra vez."
+            dev.veil.launcher.data.Updater.InstallResult.FAILED ->
+                updateError = "No se pudo abrir el instalador. Instala el APK con: adb install -r Chronos.apk"
+        }
+    }
+
+    /** At most every two hours, silent on any failure. */
     private fun checkForUpdate() {
         if (!updateCheck) return
         val now = System.currentTimeMillis()
-        if (android.os.SystemClock.elapsedRealtime() < 3 * 60_000L) return
-        if (now - prefs.getLong("update_checked", 0) < 24 * 3600_000L) return
+        maybeShowUpdateBanner() // an update found earlier is announced on entry, before the next check
+        if (now - prefs.getLong("update_checked", 0) < 2 * 3600_000L) return
         prefs.edit().putLong("update_checked", now).apply()
         scope.launch {
             val u = withContext(Dispatchers.IO) { dev.veil.launcher.data.UpdateCheck.latest() } ?: return@launch
             latestUpdate = u
             prefs.edit().putString("update_sha", u.sha).putLong("update_time", u.time).putString("update_title", u.title)
-                .putInt("update_code", u.code).putString("update_url", u.url).apply()
+                .putInt("update_code", u.code).putString("update_url", u.url)
+                .putString("update_apk", u.apkUrl).putLong("update_apk_size", u.apkSize).apply()
+            maybeShowUpdateBanner()
         }
     }
 

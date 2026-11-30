@@ -15,6 +15,8 @@ object UpdateCheck {
     data class Update(
         val sha: String, val time: Long, val title: String,
         val code: Int = 0, val url: String = "",
+        /** The APK attached to the Release (for the in-app updater), and its size in bytes. */
+        val apkUrl: String = "", val apkSize: Long = 0,
     )
 
     fun latest(): Update? {
@@ -32,6 +34,15 @@ object UpdateCheck {
         val name = r.optString("name").ifBlank { tag }
         // The release page (short, so its QR code is easy to scan); the APK is its first download.
         val url = r.optString("html_url").ifBlank { "https://github.com/$REPO/releases/latest" }
-        return Update(tag, time, name, code = 100 + n, url = url)
+        var apkUrl = ""; var apkSize = 0L
+        r.optJSONArray("assets")?.let { assets ->
+            for (i in 0 until assets.length()) {
+                val a = assets.optJSONObject(i) ?: continue
+                if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
+                    apkUrl = a.optString("browser_download_url"); apkSize = a.optLong("size"); break
+                }
+            }
+        }
+        return Update(tag, time, name, code = 100 + n, url = url, apkUrl = apkUrl, apkSize = apkSize)
     }
 }

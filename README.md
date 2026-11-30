@@ -133,6 +133,7 @@ Una TV no puede pedirlos con una ventana emergente, así que se conceden por ADB
   anuncios), Control D o uno propio (`DNS_HOST`). Cloudflare y Quad9 no se ofrecen porque no bloquean anuncios.
 - **Excepciones**: el DNS privado es de todo el sistema, así que no se puede excluir una app; con NextDNS (perfil + clave de API y
   registros activados) puedes permitir un dominio bloqueado desde "Excepciones".
+- **Actualizar desde la propia app**: al abrir Chronos, si hay una versión nueva en Releases aparece una notificación arriba a la derecha; "Actualizar ahora" descarga el APK (con barra de progreso) y abre el instalador de Android. La primera vez la TV puede pedir permitir "Instalar apps desconocidas" para Chronos. Se instala encima y conserva tus ajustes.
 - **Idioma**: en el menú de Chronos, "Idioma" alterna entre español e inglés (se recuerda). Los textos que no tengan traducción se ven en español.
 - **Novedades**: con la clave de TMDB, una línea en Inicio muestra el próximo (o último) episodio de tus series.
 - **El bloqueo por DNS está apagado hasta que lo enciendas.** Usa el DNS privado integrado de Android, así que cubre todas las

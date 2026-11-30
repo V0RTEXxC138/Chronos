@@ -79,6 +79,7 @@ fun VeilApp(state: LauncherState) {
     if (state.weatherPicker) WeatherPicker(state)
     if (state.vizSettingsOpen) VizSettingsDialog(state)
     if (state.updateDialog) UpdateDialog(state)
+    UpdateBanner(state)
 
     // Veil Ambient sits above everything; any button press (handled in MainActivity) dismisses it.
     AnimatedVisibility(visible = state.ambient, enter = fadeIn(tween(900)), exit = fadeOut(tween(350))) {

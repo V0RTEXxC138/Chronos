@@ -513,17 +513,17 @@ fun UpdateDialog(state: LauncherState) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (u.url.isNotBlank()) QrCode(u.url, Modifier.size(104.dp))
                 Text(
-                    "Escanea el código con tu teléfono para bajar el APK nuevo. Instálalo encima del actual con " +
-                        "\"adb install -r Chronos.apk\" (no hace falta desinstalar), o pide a tu agente de IA que lo haga. " +
-                        "Tus ajustes y tu inicio de sesión se conservan.",
+                    "Pulsa «Actualizar ahora» para descargarla e instalarla aquí mismo, o escanea el código con tu teléfono. " +
+                        "Se instala encima de la actual (no hace falta desinstalar) y tus ajustes y tu inicio de sesión se conservan.",
                     fontSize = 11.sp, lineHeight = 16.sp, color = Veil.Text.copy(alpha = 0.8f),
                 )
             }
             Spacer(Modifier.height(4.dp))
+            state.updateError?.let { Text(it, fontSize = 10.sp, lineHeight = 14.sp, color = Veil.Text.copy(alpha = 0.85f)) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                UpdateActionPill(state, Modifier.focusRequester(later))
                 Pill(
                     onClick = { close() }, padding = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
-                    modifier = Modifier.focusRequester(later),
                 ) { Text("Recordármelo luego", fontSize = 10.sp, fontWeight = FontWeight.SemiBold) }
                 Pill(
                     // The menu hides it once focus has moved off the row (see VeilPanel).
