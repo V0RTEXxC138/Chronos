@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Netflix "Continue watching" (Android TV Watch Next). Only works if the TV grants it; harmless if not. -->
     <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA" />
+    <!-- Also tried for the same list: grant it with adb (pm grant dev.chronos.launcher android.permission.READ_TV_LISTINGS). Harmless if the TV refuses. -->
+    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
     <!-- Lets the privacy pill switch Private DNS on/off. Granted over ADB: pm grant dev.chronos.launcher android.permission.WRITE_SECURE_SETTINGS -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         xmlns:tools="http://schemas.android.com/tools"
