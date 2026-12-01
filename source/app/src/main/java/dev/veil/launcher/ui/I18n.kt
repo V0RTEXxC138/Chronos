@@ -329,6 +329,6 @@ private val TABLE = arrayOf(
     E(arrayOf("No se pudo abrir el instalador. Instala el APK con: adb install -r Chronos.apk"), arrayOf("Couldn't open the installer. Install the APK with: adb install -r Chronos.apk")),
     E(arrayOf("Pulsa «Actualizar ahora» para descargarla e instalarla aquí mismo, o escanea el código con tu teléfono. Se instala encima de la actual (no hace falta desinstalar) y tus ajustes y tu inicio de sesión se conservan."), arrayOf("Press \"Update now\" to download and install it right here, or scan the code with your phone. It installs over the current version (no need to uninstall) and your settings and sign-in are kept.")),
     E(arrayOf("Netflix no se puede leer"), arrayOf("Netflix can't be read")),
-    E(arrayOf("Tu TV no da permiso para ver lo que miras en Netflix. Pulsa para abrir Netflix"), arrayOf("Your TV doesn't allow reading what you watch on Netflix. Press to open Netflix")),
+    E(arrayOf("Tu TV no deja leer Netflix. Chronos recordará lo que veas desde ahora. Pulsa para abrir Netflix"), arrayOf("Your TV doesn't let apps read Netflix. Chronos will remember what you watch from now on. Press to open Netflix")),
     E(arrayOf("Netflix no está instalado en esta TV"), arrayOf("Netflix isn't installed on this TV")),
 )

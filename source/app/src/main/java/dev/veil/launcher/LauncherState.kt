@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import dev.veil.launcher.data.AppEntry
 import dev.veil.launcher.data.Apps
@@ -19,6 +20,7 @@ import dev.veil.launcher.data.Poll
 import dev.veil.launcher.data.Service
 import dev.veil.launcher.data.Simkl
 import dev.veil.launcher.data.Tracker
+import dev.veil.launcher.data.NetflixHistory
 import dev.veil.launcher.data.NetflixWatchNext
 import dev.veil.launcher.data.NextDnsStats
 import dev.veil.launcher.data.NowPlaying
@@ -123,6 +125,21 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
     private val dns = PrivateDns(context)
     private val weatherSource = Weather(context)
     val nowPlaying = NowPlaying(context)
+
+    // Remember what plays in Netflix (its Watch Next list is closed to apps like this): on every change, and every 30 s while playing.
+    private fun recordNetflix(t: NowPlaying.Track) {
+        if (t.pkg != NETFLIX_PKG) return
+        NetflixHistory.record(context, t.title, t.artist, t.positionNow(), t.durationMs)
+    }
+    init {
+        scope.launch { snapshotFlow { nowPlaying.track }.collect { it?.let(::recordNetflix) } }
+        scope.launch {
+            while (true) {
+                delay(30_000)
+                nowPlaying.track?.takeIf { it.playing }?.let(::recordNetflix)
+            }
+        }
+    }
     val dnsAvailable: Boolean get() = dns.canControl
     var dnsOn by mutableStateOf(dns.isOn)
         private set
@@ -314,7 +331,7 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
                         ContinueWatching.withArt(source.continueWatching(force), tmdb)
                     } catch (e: Exception) { trackerError = e; emptyList() }
                     // Netflix's own entries, when this TV lets Chronos read them (see NetflixWatchNext).
-                    val netflix = runCatching { NetflixWatchNext.load(context) }.getOrDefault(emptyList())
+                    val netflix = runCatching { NetflixWatchNext.load(context) + NetflixHistory.load(context) }.getOrDefault(emptyList())
                     netflixDenied = NetflixWatchNext.denied
                     if (netflix.isEmpty()) { trackerError?.let { throw it }; tracked }
                     else (netflix + tracked).sortedByDescending { it.sortTime }.distinctBy { it.key }.take(12)

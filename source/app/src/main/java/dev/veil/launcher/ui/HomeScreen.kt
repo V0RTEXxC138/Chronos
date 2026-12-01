@@ -316,7 +316,7 @@ private fun ContinueRow(state: LauncherState, focusKey: (String) -> FocusRequest
                     )
                 }
                 if (state.netflixDenied) item {
-                    MessagePill("Netflix no se puede leer", "Tu TV no da permiso para ver lo que miras en Netflix. Pulsa para abrir Netflix", state::openNetflix)
+                    MessagePill("Netflix no se puede leer", "Tu TV no deja leer Netflix. Chronos recordará lo que veas desde ahora. Pulsa para abrir Netflix", state::openNetflix)
                 }
             } else {
                 itemsIndexed(state.items, key = { _, it -> it.key }) { index, item ->

@@ -30,19 +30,21 @@ data class WatchItem(
     val poster: String? = null,
     /** For items that bring their own way to open (Netflix Watch Next): an Intent URI. */
     val intentUri: String? = null,
+    /** Replaces the "T1 E2 · title" line (Netflix history has no season/episode numbers). */
+    val customLine: String? = null,
 ) {
     val key: String get() = if (isMovie) "m:${imdb ?: tmdb ?: title}" else "s:${traktId ?: serviceId ?: tmdb ?: title}"
 
     /** "S7 E13 · Funeral (1)" or "Película". */
     val episodeLine: String
-        get() = if (isMovie) "Película" else buildString {
+        get() = customLine ?: if (isMovie) "Película" else buildString {
             append("T$season E$episode")
             episodeTitle?.let { append(" · ").append(it) }
         }
 
     /** Hero line: "Season 7 · Episode 13 — Funeral (1)". */
     val heroLine: String
-        get() = if (isMovie) "Película" else buildString {
+        get() = customLine ?: if (isMovie) "Película" else buildString {
             append("Temporada $season · Episodio $episode")
             episodeTitle?.let { append(" — ").append(it) }
         }
