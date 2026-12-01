@@ -14,12 +14,18 @@ object NetflixWatchNext {
     const val PACKAGE = "com.netflix.ninja"
     private val URI = Uri.parse("content://android.media.tv/watch_next_program")
 
+    /** True when the last read was refused by Android (this TV does not grant READ_EPG_DATA to Chronos). */
+    @Volatile var denied = false
+        private set
+
     fun load(context: Context): List<WatchItem> {
         val out = ArrayList<WatchItem>()
+        denied = false
         val cursor = try {
             context.contentResolver.query(URI, null, "package_name=?", arrayOf(PACKAGE), null)
         } catch (e: Exception) {
-            null // no permission, or this TV has no Watch Next provider
+            denied = e is SecurityException // no permission (or this TV has no Watch Next provider)
+            null
         } ?: return out
         cursor.use { c ->
             fun str(name: String): String? = c.getColumnIndex(name).takeIf { it >= 0 }?.let { c.getString(it) }?.takeIf { it.isNotBlank() }

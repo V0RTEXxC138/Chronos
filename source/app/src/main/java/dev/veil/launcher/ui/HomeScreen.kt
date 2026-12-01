@@ -305,18 +305,21 @@ private fun ContinueRow(state: LauncherState, focusKey: (String) -> FocusRequest
             contentPadding = PaddingValues(start = EDGE, end = EDGE, top = 6.dp, bottom = 8.dp),
             modifier = Modifier.fillMaxWidth().edgeFade(left = listState.canScrollBackward, right = listState.canScrollForward),
         ) {
-            when {
-                !state.connected -> item {
+            if (state.items.isEmpty()) {
+                if (!state.connected) item {
                     MessagePill("Conectar un rastreador", "Trakt, Simkl, MDBList o WeTrakr: muestra lo que estás viendo", state::startConnect)
-                }
-                state.items.isEmpty() -> item {
+                } else item {
                     MessagePill(
                         if (state.loading) "Cargando…" else (state.error ?: "Nada en progreso"),
                         if (state.loading) "Obteniendo de ${state.service.title}" else "Empieza algo en ${state.player.title}",
                         { state.refreshWatching(force = true) },
                     )
                 }
-                else -> itemsIndexed(state.items, key = { _, it -> it.key }) { index, item ->
+                if (state.netflixDenied) item {
+                    MessagePill("Netflix no se puede leer", "Tu TV no da permiso para ver lo que miras en Netflix. Pulsa para abrir Netflix", state::openNetflix)
+                }
+            } else {
+                itemsIndexed(state.items, key = { _, it -> it.key }) { index, item ->
                     WatchPill(
                         item = item,
                         onClick = { state.open(item) },

@@ -84,6 +84,15 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
 
     /** "Novedades": the next/latest episode of the shows in Continue Watching, as ready-to-show text. */
     var news by mutableStateOf<List<NewsItem>>(emptyList())
+
+    /** The TV refused to let Chronos read Netflix's Watch Next list (no READ_EPG_DATA). */
+    var netflixDenied by mutableStateOf(false)
+
+    fun openNetflix() {
+        context.packageManager.getLeanbackLaunchIntentForPackage(NETFLIX_PKG)
+            ?.let { start(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            ?: showToast("Netflix no está instalado en esta TV")
+    }
         private set
     var focused by mutableStateOf<WatchItem?>(null)
     /** Index of the last focused Continue Watching item, for the "x of N" counter. */
@@ -291,7 +300,7 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
 
     fun refreshWatching(force: Boolean = false) {
         connected = tracker.isConnected
-        if (!connected || loading) return
+        if (loading) return // Netflix's own entries are read even without a tracker connected
         val now = System.currentTimeMillis()
         if (!force && now - lastLoad < 30_000) return
         lastLoad = now
@@ -300,10 +309,14 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
             try {
                 val source = tracker
                 val result = withContext(Dispatchers.IO) {
-                    val tracked = ContinueWatching.withArt(source.continueWatching(force), tmdb)
+                    var trackerError: Exception? = null
+                    val tracked = if (!connected) emptyList() else try {
+                        ContinueWatching.withArt(source.continueWatching(force), tmdb)
+                    } catch (e: Exception) { trackerError = e; emptyList() }
                     // Netflix's own entries, when this TV lets Chronos read them (see NetflixWatchNext).
                     val netflix = runCatching { NetflixWatchNext.load(context) }.getOrDefault(emptyList())
-                    if (netflix.isEmpty()) tracked
+                    netflixDenied = NetflixWatchNext.denied
+                    if (netflix.isEmpty()) { trackerError?.let { throw it }; tracked }
                     else (netflix + tracked).sortedByDescending { it.sortTime }.distinctBy { it.key }.take(12)
                 }
                 if (source !== tracker) return@launch // switched service while loading
