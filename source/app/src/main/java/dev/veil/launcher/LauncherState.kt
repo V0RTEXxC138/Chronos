@@ -81,6 +81,7 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
     var apps by mutableStateOf<List<AppEntry>>(emptyList())
         private set
     var items by mutableStateOf<List<WatchItem>>(emptyList())
+        private set
 
     /** "Novedades": the next/latest episode of the shows in Continue Watching, as ready-to-show text. */
     var news by mutableStateOf<List<NewsItem>>(emptyList())
@@ -93,7 +94,6 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
             ?.let { start(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             ?: showToast("Netflix no está instalado en esta TV")
     }
-        private set
     var focused by mutableStateOf<WatchItem?>(null)
     /** Index of the last focused Continue Watching item, for the "x of N" counter. */
     var focusedIndex by mutableStateOf(0)
@@ -310,7 +310,7 @@ class LauncherState(private val context: Context, private val scope: CoroutineSc
                 val source = tracker
                 val result = withContext(Dispatchers.IO) {
                     var trackerError: Exception? = null
-                    val tracked = if (!connected) emptyList() else try {
+                    val tracked: List<WatchItem> = if (!connected) emptyList() else try {
                         ContinueWatching.withArt(source.continueWatching(force), tmdb)
                     } catch (e: Exception) { trackerError = e; emptyList() }
                     // Netflix's own entries, when this TV lets Chronos read them (see NetflixWatchNext).
